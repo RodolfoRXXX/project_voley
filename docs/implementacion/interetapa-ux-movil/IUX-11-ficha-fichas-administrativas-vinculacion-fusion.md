@@ -2,15 +2,15 @@
 
 ## Estado de la ficha
 
-- **Estado general:** `IUX-11A/A.1 E IUX-11B CERRADOS CON UAT FUNCIONAL APROBADA; IUX-11C0 E IUX-11C1 CERRADOS TÉCNICAMENTE COMO PREPARACIÓN INTERNA; IUX-11C2–C4 PENDIENTES CON AUTORIZACIÓN SEPARADA; FUSIÓN NO ENTREGADA; CORREO EXTERNO Y DIRECTORIO AMPLIADO FUERA DE ALCANCE`.
+- **Estado general:** `IUX-11A/A.1 E IUX-11B CERRADOS CON UAT FUNCIONAL APROBADA; IUX-11C0–C2 CERRADOS TÉCNICAMENTE COMO PREPARACIÓN INTERNA; IUX-11C3/C4 PENDIENTES CON AUTORIZACIÓN SEPARADA; FUSIÓN NO ENTREGADA; CORREO EXTERNO Y DIRECTORIO AMPLIADO FUERA DE ALCANCE`.
 - **Fecha:** 30 de noviembre de 2026.
-- **Base:** `dev@31199b9bf824450fc76120c1e7e41c517ace9168`, idéntica a `origin/dev` después de `fetch origin --prune` el 30 de noviembre de 2026.
+- **Base:** `dev@39511029d5d947dda048e4f57024a2aba73eca72`, idéntica a `origin/dev` después de `fetch origin --prune` el 30 de noviembre de 2026.
 - **Etapa:** interetapa IUX entre E3 y E4.
 - **Identificador:** `IUX-11`.
-- **Decisión documental:** `D5-083`, refinada por `D5-084` a `D5-088`; D5-088 adopta C-N1, C-F1, C-A1, C-C1, ausencia de aviso dedicado y preview de 24 horas; D5-089 registra C0 y D5-090 el cierre técnico de C1.
+- **Decisión documental:** `D5-083`, refinada por `D5-084` a `D5-088`; D5-088 adopta C-N1, C-F1, C-A1, C-C1, ausencia de aviso dedicado y preview de 24 horas; D5-089 registra C0, D5-090 C1 y D5-091 el cierre técnico de C2.
 - **Relevamiento:** `IUX-11-relevamiento-fichas-administrativas-vinculacion-fusion.md`.
 - **Addendum:** `docs/arquitectura/Documento-1-1.5-2-3-4-addendum-IUX-11-fichas-administrativas-vinculacion-fusion.md`.
-- **Cierres aprobados:** A/A.1, definición `5f01f61`, implementación/pruebas `6703034` y BUILD_ID `gdZvN1YTNPMteaRxngA6N`; B, implementación `35e33a6`, cierre `87ff812`, BUILD_ID funcional `FR-tYzB5t0m4TKc_fpDKo` y mantenimiento UAT integrado en `acc7b263`; C0, definición `fa79e6a`, implementación/pruebas `75f1219` e integración `31199b9`; C1, implementación/pruebas `4983f82bb6fefc6d88bb63ee9a744a75112d2bf0`. Sin despliegue, población/reproyección, construcción remota de índices ni cambios de datos UAT para C1.
+- **Cierres aprobados:** A/A.1, definición `5f01f61`, implementación/pruebas `6703034` y BUILD_ID `gdZvN1YTNPMteaRxngA6N`; B, implementación `35e33a6`, cierre `87ff812`, BUILD_ID funcional `FR-tYzB5t0m4TKc_fpDKo` y mantenimiento UAT integrado en `acc7b263`; C0, definición `fa79e6a`, implementación/pruebas `75f1219` e integración `31199b9`; C1, implementación/pruebas `4983f82bb6fefc6d88bb63ee9a744a75112d2bf0` e integración `3951102`; C2, implementación/pruebas `5494e6a0e6b666092db665d4d58188aaee0424fd`. Sin despliegue, población/reproyección remota, construcción remota de índices ni cambios de datos UAT para C2.
 
 ## 1. Objetivo
 
@@ -329,7 +329,7 @@ Housekeeping sólo procesa `expiresAt/purgeAfter`, es idempotente, no toca coord
 
 ### 5.10 Estado de implementabilidad
 
-**Estado real:** `C0 Y C1 CERRADOS TÉCNICAMENTE COMO PREPARACIÓN INTERNA; C2–C4 PENDIENTES Y CON AUTORIZACIÓN SEPARADA`. No queda bloqueo técnico de C1. La decisión legacy continúa efectiva y la candidata 1..N sólo se compara en sombra; por eso C1 no entrega pluralidad ni fusión. C2 y C3 dependen de la salida acreditada del corte anterior. C4 productivo —población/reproyección remota, construcción de índices, configuración/flags, housekeeping, canary, habilitación y rollback— requiere autorización específica y evidencia local/UAT previa.
+**Estado real:** `C0–C2 CERRADOS TÉCNICAMENTE COMO PREPARACIÓN INTERNA; C3/C4 PENDIENTES Y CON AUTORIZACIÓN SEPARADA`. No queda bloqueo técnico de C2. La autoridad pública continúa siendo legacy: el coordinador C2 no está compuesto ni exportado y no entrega pluralidad ni fusión. C3 depende de esta salida acreditada e incorpora preview, confirmación, UI y UAT. C4 productivo —población/reproyección remota, construcción de índices, configuración/flags, housekeeping, canary, habilitación y rollback— requiere autorización específica y evidencia local/UAT previa.
 
 ## 6. Matriz de preservación
 
@@ -478,7 +478,36 @@ Functions `580/580`, TypeScript, lint baseline, build `24/24` y diff check aprob
 C1 es preparación técnica invisible. No implementa coordinador, cambio de principal, preview,
 confirmación, UI, consumo de `RECOGNIZED_PENDING_MERGE`, población/reproyección ni fusión.
 
-### 8.3 Matriz de contratos y consumidores
+### 8.3 IUX-11C2 — writers y coordinación interna
+
+**Cierre técnico local (30 de noviembre de 2026):** implementación y pruebas
+`5494e6a0e6b666092db665d4d58188aaee0424fd`. El plan interno sellado separa principal de Membresía
+sobreviviente; locks, assignments transitorios, revisiones, receipts y estados persistentes permiten
+reintento, concurrencia, respuesta perdida y recuperación. Fusiones sucesivas revalidan exclusividad y
+procedencia; assignments existentes conservan su `source` original.
+
+La finalización `PROFILE_MERGE` usa el dominio y repositorio canónicos, cierra Período y actualiza
+contador, padrón, búsqueda y outbox sin tocar Personas, obligaciones, pagos, saldos ni deudas. Las
+admisiones compatibles no listadas permanecen intactas; terminalizar exige una resolución explícita
+`TERMINATE_REDUNDANT`, `conflictRef`, guard pendiente compatible y ausencia de aprobación/aceptación
+en curso. Las capabilities se revalidan, no se transfieren y sólo los conflictos sellados se revocan;
+los anchors finalizados caducan mediante el lifecycle vigente.
+
+La reproyección privada pagina de a 20, deduplica por ID determinista y sólo acredita `READY` con
+conteo fuente completo. Rules niegan todas las raíces C2. No existe callable, endpoint ni composición
+productiva del coordinador; `users.personaId` y los permisos públicos vigentes no cambian.
+
+Evidencia: unitarias C2 `4/4`, focal Emulator `6/6`, suite Emulator completa `348/348`, sintaxis
+Functions `587/587`, TypeScript, build, lint baseline y diff check aprobados. Una primera corrida
+observó un fallo E3-03 `0 !== 1`; el focal posterior pasó `11/11` y la suite posterior `348/348`. La
+causa no fue determinada y no se atribuye a C2. Unitarias globales `509/510`: sólo persiste la deuda
+histórica IUX-06A sobre `gridTemplateColumns`.
+
+C2 permanece apagado e invisible. No se ejecutaron población, reproyección, apply, backfill, índices,
+configuración, despliegue ni cambios UAT/remotos. C3 y C4 continúan pendientes; la fusión no está
+entregada.
+
+### 8.4 Matriz de contratos y consumidores
 
 | Familia/consumidor vigente | Evidencia actual | Adaptación C obligatoria |
 | --- | --- | --- |
@@ -617,11 +646,11 @@ El código y la UAT B integrados en `acc7b263` acreditan estas decisiones. `RECO
 
 ### 10.4 Bloqueos reales y autorizaciones
 
-No queda decisión funcional o técnica bloqueante para C0/C1. C2 y C3 requieren cierre acreditado del corte anterior y autorización de implementación correspondiente. C4 requiere autorización productiva específica para población/reproyección remota, configuración/flags, construcción de índices, housekeeping, canary, enable y rollback; ninguna evidencia local los autoriza implícitamente.
+No queda decisión funcional o técnica bloqueante para C0–C2. C3 requiere autorización de implementación separada. C4 requiere autorización productiva específica para población/reproyección remota, configuración/flags, construcción de índices, housekeeping, canary, enable y rollback; ninguna evidencia local los autoriza implícitamente.
 
 ## 11. Cierre documental de esta revisión
 
-IUX-11A/A.1 e IUX-11B permanecen cerrados con UAT funcional aprobada. C0 y C1 quedan cerrados
-técnicamente como preparación interna; D5-090 registra C1 sin declarar entregada la fusión. C2–C4,
+IUX-11A/A.1 e IUX-11B permanecen cerrados con UAT funcional aprobada. C0–C2 quedan cerrados
+técnicamente como preparación interna; D5-091 registra C2 sin declarar entregada la fusión. C3/C4,
 IUX-11D y la ampliación Cuenta-sin-Persona permanecen fuera. No hubo población/reproyección, apply,
 backfill, construcción remota de índices, despliegue, habilitación ni cambios de datos UAT.

@@ -51,7 +51,7 @@ async function listGroupInvitationsForOwnedGroup({ userId }, input) {
       let query = refs.invitations.where("groupId", "==", input.groupId);
       query = phase === "PENDING"
         ? query.where("status", "==", "pending")
-        : query.where("status", "in", ["accepted", "declined", "cancelled", "expired"]);
+        : query.where("status", "in", ["accepted", "declined", "cancelled", "expired", "identity_consolidated"]);
       query = query.orderBy("createdAt", "desc").orderBy(FieldPath.documentId(), "desc").limit(remaining + 1);
       if (phaseAnchor?.phase === phase) query = query.startAfter(Timestamp.fromMillis(phaseAnchor.createdAt), phaseAnchor.id);
       const page = await tx.get(query);
@@ -61,7 +61,7 @@ async function listGroupInvitationsForOwnedGroup({ userId }, input) {
       if (phase === "PENDING") {
         if (delivered.length === input.pageSize) {
           const terminal = await tx.get(refs.invitations.where("groupId", "==", input.groupId)
-            .where("status", "in", ["accepted", "declined", "cancelled", "expired"]).limit(1));
+            .where("status", "in", ["accepted", "declined", "cancelled", "expired", "identity_consolidated"]).limit(1));
           hasMore = !terminal.empty; break;
         }
         phase = "OTHER"; phaseAnchor = null; continue;

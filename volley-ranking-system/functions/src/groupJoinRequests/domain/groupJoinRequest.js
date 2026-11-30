@@ -6,6 +6,10 @@ const REJECTED_FIELDS = Object.freeze(["personId", "groupId", "estado", "created
 const APPROVED_FIELDS = Object.freeze([...REJECTED_FIELDS, "membershipId"]);
 const APPROVED_V3_FIELDS = Object.freeze(["personId", "groupId", "estado", "createdAt", "decisionIntentId", "decidedBy", "decidedAt", "membershipId", "seasonId", "approvalEffect", "membershipActivationOrdinal", "schemaVersion"]);
 const APPROVED_V4_FIELDS = APPROVED_V3_FIELDS;
+const CONSOLIDATED_FIELDS = Object.freeze([
+  "personId", "groupId", "estado", "createdAt", "consolidatedAt", "consolidationMergeId",
+  "consolidationReason", "schemaVersion",
+]);
 
 class InvalidGroupJoinRequestStateError extends Error {
   constructor(message) { super(message); this.name = "InvalidGroupJoinRequestStateError"; }
@@ -102,8 +106,9 @@ function hydrateGroupJoinRequest(requestId, data) {
   const approved = data?.estado === "aprobada" && data?.schemaVersion === 2;
   const approvedV3 = data?.estado === "aprobada" && data?.schemaVersion === 3;
   const approvedV4 = data?.estado === "aprobada" && data?.schemaVersion === 4;
-  if (!pending && !cancelled && !rejected && !approved && !approvedV3 && !approvedV4) throw new InvalidGroupJoinRequestStateError("Request state is incompatible");
-  exactKeys(data, pending ? PENDING_FIELDS : cancelled ? CANCELLED_FIELDS : rejected ? REJECTED_FIELDS : approved ? APPROVED_FIELDS : approvedV3 ? APPROVED_V3_FIELDS : APPROVED_V4_FIELDS);
+  const consolidated = data?.estado === "identity_consolidated" && data?.schemaVersion === 5;
+  if (!pending && !cancelled && !rejected && !approved && !approvedV3 && !approvedV4 && !consolidated) throw new InvalidGroupJoinRequestStateError("Request state is incompatible");
+  exactKeys(data, pending ? PENDING_FIELDS : cancelled ? CANCELLED_FIELDS : rejected ? REJECTED_FIELDS : approved ? APPROVED_FIELDS : approvedV3 ? APPROVED_V3_FIELDS : approvedV4 ? APPROVED_V4_FIELDS : CONSOLIDATED_FIELDS);
   requireId(data.personId, "Person id");
   requireId(data.groupId, "Group id");
   const createdAt = requireTimestamp(data.createdAt, "Creation timestamp");
@@ -124,7 +129,12 @@ function hydrateGroupJoinRequest(requestId, data) {
     if (!effects.includes(data.approvalEffect)) throw new InvalidGroupJoinRequestStateError("Approval effect is invalid");
     if (!Number.isSafeInteger(data.membershipActivationOrdinal) || data.membershipActivationOrdinal < 1 || (["CREATE_MEMBERSHIP", "RENEW_MEMBERSHIP"].includes(data.approvalEffect) && data.membershipActivationOrdinal !== 1)) throw new InvalidGroupJoinRequestStateError("Membership activation ordinal is invalid");
   }
+  if (consolidated) {
+    requireTimestamp(data.consolidatedAt, "Consolidation timestamp");
+    requireId(data.consolidationMergeId, "Consolidation merge id");
+    if (data.consolidationReason !== "IDENTITY_CONSOLIDATED") throw new InvalidGroupJoinRequestStateError("Consolidation reason is invalid");
+  }
   return freezeRequest({ requestId, ...data });
 }
 
-module.exports = { APPROVED_FIELDS, APPROVED_V3_FIELDS, APPROVED_V4_FIELDS, CANCELLED_FIELDS, PENDING_FIELDS, REJECTED_FIELDS, InvalidGroupJoinRequestStateError, buildGroupJoinRequest, hydrateGroupJoinRequest };
+module.exports = { APPROVED_FIELDS, APPROVED_V3_FIELDS, APPROVED_V4_FIELDS, CANCELLED_FIELDS, CONSOLIDATED_FIELDS, PENDING_FIELDS, REJECTED_FIELDS, InvalidGroupJoinRequestStateError, buildGroupJoinRequest, hydrateGroupJoinRequest };

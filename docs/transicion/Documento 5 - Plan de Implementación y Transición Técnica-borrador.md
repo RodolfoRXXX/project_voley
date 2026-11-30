@@ -39,7 +39,7 @@ Estado operativo del plan:
 - `ETAPA 1 CERRADA`;
 - `ETAPA 2 CERRADA CON RIESGO RESIDUAL ACEPTADO`;
 - `ETAPA 3 ABIERTA — ALCANCE FUNCIONAL Y TÉCNICO LOCAL COMPLETO; E3-09 Y E3-10 CON HABILITACIÓN PRODUCTIVA PENDIENTE`;
-- `INTERETAPA IUX ENTRE E3 Y E4 — IUX-01, IUX-03, IUX-04 E IUX-05 CERRADOS TÉCNICAMENTE EN LOCAL; IUX-06A/B/C1/C2-P01/C2-P02/D INTEGRADOS EN DEV CON UAT COMPLEMENTARIA PENDIENTE EN A/B/C1; IUX-07, IUX-08 E IUX-09 CERRADOS E INTEGRADOS EN DEV CON UAT HUMANA APROBADA; IUX-10 Y SU AMPLIACIÓN D5-081 CERRADOS; IUX-11A/A.1 E IUX-11B CERRADOS CON UAT FUNCIONAL APROBADA, IUX-11C0 E IUX-11C1 CERRADOS TÉCNICAMENTE COMO PREPARACIÓN SIN SUPERFICIE Y C2–C4 PENDIENTES CON AUTORIZACIÓN SEPARADA SEGÚN D5-088–D5-090, SIN FUNCIONALIDAD DE FUSIÓN ENTREGADA; CORREO EXTERNO/DIRECTORIO AMPLIADO FUERA DE ALCANCE; IUX-02A/B INTEGRADOS EN LOCAL E IUX-02 SIN HABILITACIÓN PRODUCTIVA`;
+- `INTERETAPA IUX ENTRE E3 Y E4 — IUX-01, IUX-03, IUX-04 E IUX-05 CERRADOS TÉCNICAMENTE EN LOCAL; IUX-06A/B/C1/C2-P01/C2-P02/D INTEGRADOS EN DEV CON UAT COMPLEMENTARIA PENDIENTE EN A/B/C1; IUX-07, IUX-08 E IUX-09 CERRADOS E INTEGRADOS EN DEV CON UAT HUMANA APROBADA; IUX-10 Y SU AMPLIACIÓN D5-081 CERRADOS; IUX-11A/A.1 E IUX-11B CERRADOS CON UAT FUNCIONAL APROBADA, IUX-11C0–C2 CERRADOS TÉCNICAMENTE COMO PREPARACIÓN SIN SUPERFICIE Y C3/C4 PENDIENTES CON AUTORIZACIÓN SEPARADA SEGÚN D5-088–D5-091, SIN FUNCIONALIDAD DE FUSIÓN ENTREGADA; CORREO EXTERNO/DIRECTORIO AMPLIADO FUERA DE ALCANCE; IUX-02A/B INTEGRADOS EN LOCAL E IUX-02 SIN HABILITACIÓN PRODUCTIVA`;
 - Etapas 4 a 9 conservadas a nivel de roadmap.
 
 El detalle de cada incremento permanece en su Ficha de Incremento Implementable, informe y cierre.
@@ -2853,6 +2853,7 @@ La paralelización no deberá utilizarse para ocultar dependencias todavía no r
 | D5-088 | Adopta la definición de `IUX-11C — fusión y elección de principal` y concreta el primer corte técnico C0 | APROBADA DOCUMENTALMENTE; IUX-11C LISTO POR CORTES; C0 LISTO PARA IMPLEMENTAR CON AUTORIZACIÓN SEPARADA | IUX / IUX-11C / Identidad / Membresías / Economía / Admisiones | C-N1 usa principal en superficies vigentes y nombre original en historia/auditoría. C-F1 admite 1..N y revalida conflictos. C-A1 conserva admisiones compatibles y terminaliza colisiones/redundancias por writers canónicos con confirmación. C-C1 conserva grants válidas, caduca anchor finalizado, revoca self-conflict y no transfiere permisos. Sin aviso Owner dedicado; motivo/trazabilidad consultables. Preview 24 h, revalidación y digest de consecuencias. Retención separa preview efímero, coordinación 30 días, evidencia mínima sin PII nominal y receipts de dominio. C0 crea espejo `MIRRORED_SINGLE`, assignment directo, dual-write atómico de `ensureMyPerson`/B e inspección local; no habilita UI, pluralidad ni fusión. C0–C2 son preparación invisible; C4 remoto/productivo requiere autorización específica. Esta decisión no autoriza código, configuración, índices, datos, backfills, staging, commit, push, deploy ni cambios UAT. |
 | D5-089 | Registra implementación, validación de apply y cierre técnico local de `IUX-11C0 — identidad compatible` | CERRADO TÉCNICAMENTE EN LOCAL; PREPARACIÓN INTERNA; SIN FUNCIONALIDAD DE FUSIÓN ENTREGADA | IUX / IUX-11C0 / Identidad / cierre local | Definición `fa79e6a`; implementación/pruebas `75f1219b30f95a5500e944c8141a4f090bbe3fde`. `accountIdentities` y `personIdentityAssignments` mantienen `MIRRORED_SINGLE` exacto de `users.personaId`; `ensureMyPerson` y adopción B hacen dual-write atómico; fallback legacy no escribe; divergencias y parejas huérfanas se rechazan sin reparación; Rules niegan cliente. Apply pertenece a C0 sólo como validación Emulator local: inspección, interrupción/recuperación por manifest, repetición `created=0`, divergencia rechazada y registros ajenos invariantes. Emulator sintético `341/341`, focal C0 `2/2`, sintaxis `577/577`, TypeScript/build/lint baseline/diff aprobados; unitarias `506/507` con única deuda histórica IUX-06A. No hubo UAT, operación remota, backfill, índice, configuración, deploy ni habilitación. C1–C4 y la fusión continúan pendientes. |
 | D5-090 | Registra implementación, revisión y cierre técnico de `IUX-11C1 — autorización y readers de identidad en sombra` | CERRADO TÉCNICAMENTE; PREPARACIÓN INTERNA; SIN FUNCIONALIDAD DE FUSIÓN ENTREGADA | IUX / IUX-11C1 / Identidad / Readers / cierre | Implementación/pruebas `4983f82bb6fefc6d88bb63ee9a744a75112d2bf0`. SUBJECT, reverse lookup, economía, Membresías, admisiones y capabilities calculan la identidad candidata 1..N, pero `users.personaId` conserva respuesta y permiso efectivos hasta C4. La auditoría corrigió gates sombra que podían alterar conducta; Emulator prueba divergencia `legacy=ALLOW/identity=DENY` sin cambiar el capability público. Assignments y proyección privada paginan, ligan cursor a revisión y no afirman ausencia sin cobertura; Rules niegan cliente. El índice queda declarado pero no construido. Focal C1 `2/2`, E3-03 `11/11`, Emulator `343/343`, sintaxis `580/580`, TypeScript/build/lint/diff aprobados; unitarias `506/507` sólo por IUX-06A. Población/reproyección es C2; construcción remota/activación es C4. C2–C4 y la fusión siguen pendientes. |
+| D5-091 | Registra revisión, implementación y cierre técnico de `IUX-11C2 — writers canónicos y coordinación de fusión apagada` | CERRADO TÉCNICAMENTE; PREPARACIÓN INTERNA; SIN FUNCIONALIDAD DE FUSIÓN ENTREGADA | IUX / IUX-11C2 / Identidad / Writers / Coordinación / cierre | Implementación/pruebas `5494e6a0e6b666092db665d4d58188aaee0424fd`. El plan sellado separa principal y Membresía sobreviviente; locks, revisiones, assignments transitorios y receipts soportan concurrencia, recuperación, respuestas perdidas y fusiones sucesivas. `PROFILE_MERGE` finaliza por mecanismos canónicos y preserva historia/economía; admisiones compatibles permanecen y las redundantes exigen resolución explícita; coordinación de aprobación/aceptación activa rechaza sin efectos parciales. Capabilities se revalidan sin transferencia. Reproyección paginada sólo publica cobertura completa. Rules niegan las raíces privadas y no existe endpoint/composición pública. Focal C2 `6/6`, unitarias C2 `4/4`, Emulator `348/348`, sintaxis `587/587`, TypeScript/build/lint/diff aprobados; unitarias globales `509/510` sólo por IUX-06A. El primer fallo E3-03 `0 !== 1` no se reprodujo en focal `11/11` ni en la suite posterior; su causa no fue determinada. Sin población, reproyección, apply, backfill, índice, configuración, UAT/remoto ni deploy. C3/C4 y la fusión siguen pendientes. |
 
 
 # 9. Decisiones abiertas no bloqueantes
@@ -3444,7 +3445,29 @@ lecturas y 5 escrituras para 20 líneas. `accountIdentityResourceEntries` y su c
 Rules niegan cliente y el índice compuesto sólo se declara en el repositorio. No se ejecutaron
 población, reproyección, apply, backfill, construcción remota, flags, despliegue ni cambios UAT.
 
-C1 queda como preparación técnica invisible. C2 debe aportar writers de población/reproyección y el
-coordinador apagado; C3, preview/UI/UAT; C4, construcción remota, canary y activación. La fusión no
-está entregada. La suite general pasa `343/343` en Emulator y las unitarias continúan `506/507` por la
-deuda histórica IUX-06A (`gridTemplateColumns`), que no se atribuye ni se corrige en C1.
+C1 queda como preparación técnica invisible. Ese cierre dejó para C2 los writers de
+población/reproyección y el coordinador apagado; C3 conserva preview/UI/UAT y C4 construcción remota,
+canary y activación. La fusión no estaba entregada al cierre de C1. La suite general pasó `343/343` en
+Emulator y las unitarias continuaron `506/507` por la deuda histórica IUX-06A
+(`gridTemplateColumns`), que no se atribuyó ni se corrigió en C1.
+
+D5-091 registra el cierre técnico de C2 sobre `dev@39511029d5d947dda048e4f57024a2aba73eca72`.
+La implementación `5494e6a0e6b666092db665d4d58188aaee0424fd` incorpora writers canónicos,
+coordinación recuperable y reproyección privada, sin componerlos en la superficie productiva. La
+principal y la Membresía sobreviviente son decisiones independientes; sólo los efectos sellados se
+ejecutan. Una admisión compatible no listada permanece intacta y una terminalización exige
+`TERMINATE_REDUNDANT`, `conflictRef`, guard correlacionado y ausencia de aprobación/aceptación en
+curso. Personas, referencias, Períodos, obligaciones, pagos, saldos y deudas no se reasignan ni se
+eliminan.
+
+Locks Persona, revisión de identidad, receipts y cursores persistentes acreditan reintentos
+concurrentes, interrupción, respuesta perdida y fusión sucesiva con tercera ficha. La cobertura queda
+`REPROJECTING` hasta completar exactamente la fuente paginada; sólo entonces pasa a `READY`. Rules
+niegan acceso cliente y la autoridad pública legacy no cambia.
+
+El focal C2 pasa `6/6`, las unitarias C2 `4/4`, la suite Emulator posterior `348/348`, sintaxis
+Functions `587/587`, TypeScript, build, lint baseline y diff check. La primera corrida integral observó
+una falla E3-03 `0 !== 1`; la repetición focal pasó `11/11` y la integral posterior `348/348`. No se
+determinó su causa y no se atribuye a C2. Unitarias globales `509/510`: persiste únicamente la deuda
+histórica IUX-06A (`gridTemplateColumns`). C2 es preparación interna cerrada; C3/C4, la experiencia de
+fusión y toda operación remota permanecen pendientes y requieren autorización separada.

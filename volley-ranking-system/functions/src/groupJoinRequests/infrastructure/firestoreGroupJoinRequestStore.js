@@ -451,7 +451,7 @@ function createFirestoreGroupJoinRequestStore({ db, groupCapability, publication
             if (intent.requestHash !== requestedHash || intent.personId !== personId || intent.groupId !== groupId) throw new GroupJoinRequestIdempotencyConflictError();
             if (!referenced || referenced.personId !== personId || referenced.groupId !== groupId || !sameTime(referenced.createdAt, intent.createdAt)) throw new GroupJoinRequestIncompatibleStateError();
             if (referenced.estado === "pendiente" && (!pending || pending.requestId !== referenced.requestId)) throw new GroupJoinRequestIncompatibleStateError();
-            const outcomes = { pendiente: "EXISTING_PENDING", cancelada: "EXISTING_CANCELLED", aprobada: "EXISTING_APPROVED", rechazada: "EXISTING_REJECTED" };
+            const outcomes = { pendiente: "EXISTING_PENDING", cancelada: "EXISTING_CANCELLED", aprobada: "EXISTING_APPROVED", rechazada: "EXISTING_REJECTED", identity_consolidated: "EXISTING_CONSOLIDATED" };
             return { outcome: outcomes[referenced.estado], request: referenced, decisionStatus: referenced.estado === "pendiente" ? await this.readPendingDecisionStatus(transaction, referenced) : undefined };
           }
           if (pending) throw new GroupJoinRequestRequestAlreadyPendingError();
@@ -593,7 +593,7 @@ function createFirestoreGroupJoinRequestStore({ db, groupCapability, publication
             observe({ stage: "authoritative-reread", classification: "recovery" }); return { status: "APPROVAL_IN_PROGRESS", request, coordination };
           }
           const membership = await assertTerminal(transaction, request, guard, pending, coordination);
-          return { status: request.estado === "cancelada" ? "CANCELLED" : request.estado === "rechazada" ? "REJECTED" : "APPROVED", request, membership };
+          return { status: request.estado === "cancelada" ? "CANCELLED" : request.estado === "rechazada" ? "REJECTED" : request.estado === "identity_consolidated" ? "IDENTITY_CONSOLIDATED" : "APPROVED", request, membership };
         });
       } catch (error) { throw mapFailure(error); }
     },

@@ -291,6 +291,7 @@ const administrativePersonIux11aTestPath = path.join(systemRoot, "functions", "t
 const administrativePersonLinkIux11bTestPath = path.join(systemRoot, "functions", "test", "emulator", "administrativePersonLinkIux11b.test.js");
 const accountIdentityIux11c0TestPath = path.join(systemRoot, "functions", "test", "emulator", "accountIdentityIux11c0.test.js");
 const identitySubjectAuthorizationIux11c1TestPath = path.join(systemRoot, "functions", "test", "emulator", "identitySubjectAuthorizationIux11c1.test.js");
+const identityMergeIux11c2TestPath = path.join(systemRoot, "functions", "test", "emulator", "identityMergeIux11c2.test.js");
 const paymentE3TestPath = path.join(
   systemRoot,
   "functions",
@@ -407,7 +408,9 @@ const tournamentEconomyRetirementE3TestPath = path.join(
   "emulator",
   "tournamentEconomyRetirementE3.test.js"
 );
-const command = process.env.IUX_11C1_FOCAL === "1"
+const command = process.env.IUX_11C2_FOCAL === "1"
+  ? `node --test --test-concurrency=1 "${identityMergeIux11c2TestPath}"`
+  : process.env.IUX_11C1_FOCAL === "1"
   ? `node --test --test-concurrency=1 "${identitySubjectAuthorizationIux11c1TestPath}"`
   : process.env.IUX_11C0_FOCAL === "1"
   ? `node --test --test-concurrency=1 "${accountIdentityIux11c0TestPath}"`
@@ -540,9 +543,10 @@ const defaultTestPaths = [accountTestPath, personTestPath, groupTestPath, groupN
   administrativeReceiptPaginationE3TestPath, administrativeReceiptConcurrencyE3TestPath, paymentWaiverE3TestPath,
   dashboardTaskProjectionIux02aTestPath, dashboardTaskQueryIux02bTestPath, emulatorTestPath, autopromotionTestPath, minimumReadPolicyTestPath,
   priorityAssetCharacterizationTestPath, socialMatchEconomyRetirementE3TestPath, tournamentEconomyRetirementE3TestPath, personalEconomyIux05TestPath,
-  administrativePersonLinkIux11bTestPath, accountIdentityIux11c0TestPath, identitySubjectAuthorizationIux11c1TestPath];
+  administrativePersonLinkIux11bTestPath, accountIdentityIux11c0TestPath, identitySubjectAuthorizationIux11c1TestPath,
+  identityMergeIux11c2TestPath];
 const defaultTestBatches = partitionTestPaths(defaultTestPaths, 6);
-assertBatchPlan(defaultTestPaths, defaultTestBatches, 49, 9);
+assertBatchPlan(defaultTestPaths, defaultTestBatches, 50, 9);
 const commands = command
   ? [command]
   : defaultTestBatches.map((paths) => `node --test --test-concurrency=1 ${paths.map((entry) => `"${entry}"`).join(" ")}`);

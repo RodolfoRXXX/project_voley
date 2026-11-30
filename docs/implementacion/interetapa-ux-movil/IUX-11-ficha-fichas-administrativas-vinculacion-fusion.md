@@ -500,7 +500,7 @@ productiva del coordinador; `users.personaId` y los permisos públicos vigentes 
 Evidencia: unitarias C2 `4/4`, focal Emulator `6/6`, suite Emulator completa `348/348`, sintaxis
 Functions `587/587`, TypeScript, build, lint baseline y diff check aprobados. Una primera corrida
 observó un fallo E3-03 `0 !== 1`; el focal posterior pasó `11/11` y la suite posterior `348/348`. La
-causa no fue determinada y no se atribuye a C2. Unitarias globales `509/510`: sólo persiste la deuda
+causa no fue determinada y no se atribuye a C2. Unitarias globales `510/511`: sólo persiste la deuda
 histórica IUX-06A sobre `gridTemplateColumns`.
 
 C2 permanece apagado e invisible. No se ejecutaron población, reproyección, apply, backfill, índices,

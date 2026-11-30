@@ -151,7 +151,7 @@ adopta un máximo funcional de Personas; los efectos y Personas se procesan en u
   con C2.
 - Después de esa corrida integral se endurecieron únicamente la preservación de procedencia de
   assignments y el rechazo de admisiones con coordinación activa; el focal afectado pasó **6/6**.
-- Unitarias completas: **509/510**. El único fallo es la deuda histórica IUX-06A:
+- Unitarias completas: **510/511**. El único fallo es la deuda histórica IUX-06A:
   `iux06aPresentation.test.js` espera `/gridTemplateColumns/`. Sus dos archivos focales reproducen
   **6/7**, sin tocar código C2.
 - TypeScript: aprobado.

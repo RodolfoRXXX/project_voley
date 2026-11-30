@@ -2,15 +2,15 @@
 
 ## Estado de la ficha
 
-- **Estado general:** `IUX-11A/A.1 E IUX-11B CERRADOS CON UAT FUNCIONAL APROBADA; IUX-11C0 CERRADO TÉCNICAMENTE EN LOCAL COMO PREPARACIÓN INTERNA; IUX-11C1–C4 PENDIENTES CON AUTORIZACIÓN SEPARADA; FUSIÓN NO ENTREGADA; CORREO EXTERNO Y DIRECTORIO AMPLIADO FUERA DE ALCANCE`.
-- **Fecha:** 27 de noviembre de 2026.
-- **Base:** `dev@acc7b263195ba7c05ce1362e76da306602a0b2c7`, idéntica a `origin/dev` después de `fetch origin dev` el 26 de noviembre de 2026.
+- **Estado general:** `IUX-11A/A.1 E IUX-11B CERRADOS CON UAT FUNCIONAL APROBADA; IUX-11C0 E IUX-11C1 CERRADOS TÉCNICAMENTE COMO PREPARACIÓN INTERNA; IUX-11C2–C4 PENDIENTES CON AUTORIZACIÓN SEPARADA; FUSIÓN NO ENTREGADA; CORREO EXTERNO Y DIRECTORIO AMPLIADO FUERA DE ALCANCE`.
+- **Fecha:** 30 de noviembre de 2026.
+- **Base:** `dev@31199b9bf824450fc76120c1e7e41c517ace9168`, idéntica a `origin/dev` después de `fetch origin --prune` el 30 de noviembre de 2026.
 - **Etapa:** interetapa IUX entre E3 y E4.
 - **Identificador:** `IUX-11`.
-- **Decisión documental:** `D5-083`, refinada por `D5-084` a `D5-088`; D5-088 adopta C-N1, C-F1, C-A1, C-C1, ausencia de aviso dedicado y preview de 24 horas; D5-089 registra el cierre técnico local de C0.
+- **Decisión documental:** `D5-083`, refinada por `D5-084` a `D5-088`; D5-088 adopta C-N1, C-F1, C-A1, C-C1, ausencia de aviso dedicado y preview de 24 horas; D5-089 registra C0 y D5-090 el cierre técnico de C1.
 - **Relevamiento:** `IUX-11-relevamiento-fichas-administrativas-vinculacion-fusion.md`.
 - **Addendum:** `docs/arquitectura/Documento-1-1.5-2-3-4-addendum-IUX-11-fichas-administrativas-vinculacion-fusion.md`.
-- **Cierres aprobados:** A/A.1, definición `5f01f61`, implementación/pruebas `6703034` y BUILD_ID `gdZvN1YTNPMteaRxngA6N`; B, implementación `35e33a6`, cierre `87ff812`, BUILD_ID funcional `FR-tYzB5t0m4TKc_fpDKo` y mantenimiento UAT integrado en `acc7b263`; C0, definición `fa79e6a` e implementación/pruebas `75f1219`. Sin integración a `dev`, despliegue, backfill remoto ni cambios de datos UAT para C0.
+- **Cierres aprobados:** A/A.1, definición `5f01f61`, implementación/pruebas `6703034` y BUILD_ID `gdZvN1YTNPMteaRxngA6N`; B, implementación `35e33a6`, cierre `87ff812`, BUILD_ID funcional `FR-tYzB5t0m4TKc_fpDKo` y mantenimiento UAT integrado en `acc7b263`; C0, definición `fa79e6a`, implementación/pruebas `75f1219` e integración `31199b9`; C1, implementación/pruebas `4983f82bb6fefc6d88bb63ee9a744a75112d2bf0`. Sin despliegue, población/reproyección, construcción remota de índices ni cambios de datos UAT para C1.
 
 ## 1. Objetivo
 
@@ -329,7 +329,7 @@ Housekeeping sólo procesa `expiresAt/purgeAfter`, es idempotente, no toca coord
 
 ### 5.10 Estado de implementabilidad
 
-**Estado real:** `C0 CERRADO TÉCNICAMENTE EN LOCAL; C1–C4 LISTOS PARA AVANZAR POR DEPENDENCIAS Y CON AUTORIZACIÓN SEPARADA`. No queda bloqueo funcional de C ni bloqueo técnico de C0. C0 es preparación compatible sin superficie de usuario; su cierre habilita planificar C1, no pluralidad ni fusión. C2 y C3 dependen de la salida acreditada del corte anterior. C4 productivo —materialización remota, índices, configuración/flags, housekeeping, canary, habilitación y rollback— requiere autorización específica y evidencia local/UAT previa.
+**Estado real:** `C0 Y C1 CERRADOS TÉCNICAMENTE COMO PREPARACIÓN INTERNA; C2–C4 PENDIENTES Y CON AUTORIZACIÓN SEPARADA`. No queda bloqueo técnico de C1. La decisión legacy continúa efectiva y la candidata 1..N sólo se compara en sombra; por eso C1 no entrega pluralidad ni fusión. C2 y C3 dependen de la salida acreditada del corte anterior. C4 productivo —población/reproyección remota, construcción de índices, configuración/flags, housekeeping, canary, habilitación y rollback— requiere autorización específica y evidencia local/UAT previa.
 
 ## 6. Matriz de preservación
 
@@ -454,7 +454,31 @@ aprobados. Unitarias `506/507`: la única falla es la deuda histórica IUX-06A s
 `gridTemplateColumns`, ajena a C0. No hubo ejecución UAT/remota, backfill, configuración, índices,
 deploy ni habilitación; C0 no entrega fusión ni habilita C1–C4 a usuarios.
 
-### 8.2 Matriz de contratos y consumidores
+### 8.2 IUX-11C1 — autorización y readers en sombra
+
+**Cierre técnico local (30 de noviembre de 2026):** implementación y pruebas
+`4983f82bb6fefc6d88bb63ee9a744a75112d2bf0`. `IdentitySubjectAuthorization` resuelve principal,
+SUBJECT, reverse lookup y assignments de hasta 20 con cursor ligado a `identityRevision`. Los
+consumidores de Membresías, economía, Solicitudes, Invitaciones y capabilities calculan la decisión
+1..N, pero la respuesta y autorización efectivas continúan derivando de `users.personaId`. Una
+divergencia queda diagnosticada y nunca se convierte en permiso o denegación nuevos durante C1.
+
+La proyección privada `accountIdentityResourceEntries` y su marcador
+`accountIdentityResourceCoverage` acreditan cobertura `READY/REPROJECTING`; Rules niegan acceso
+cliente y el índice compuesto queda sólo declarado en el repositorio. No se pobló ni reproyectó la
+colección: sus writers pertenecen a C2. Construcción remota del índice, materialización, flags y
+activación pertenecen a C4.
+
+Emulator aislado acredita identidad singular/plural, aislamiento, paginación `20 + 1`, recursos
+`20 + 5`, cursor stale, cobertura incompleta, autoaprobación candidata, cero escrituras y equivalencia
+funcional incluso ante divergencia. Focal C1 `2/2`, E3-03 `11/11`, suite Emulator `343/343`, sintaxis
+Functions `580/580`, TypeScript, lint baseline, build `24/24` y diff check aprobados. Unitarias
+`506/507`: persiste exclusivamente la deuda histórica IUX-06A sobre `gridTemplateColumns`.
+
+C1 es preparación técnica invisible. No implementa coordinador, cambio de principal, preview,
+confirmación, UI, consumo de `RECOGNIZED_PENDING_MERGE`, población/reproyección ni fusión.
+
+### 8.3 Matriz de contratos y consumidores
 
 | Familia/consumidor vigente | Evidencia actual | Adaptación C obligatoria |
 | --- | --- | --- |
@@ -473,7 +497,7 @@ deploy ni habilitación; C0 no entrega fusión ni habilita C1–C4 a usuarios.
 | dashboard/tareas/deep-links | audiencia ligada a Cuenta/Persona según productor | reproyectar audiencia conservando recurso y autorización; cursor/revisión de identidad |
 | Owner/admin readers | muestran Persona de la Membresía | presentación C-N y trazabilidad original; ningún permiso de identidad nuevo |
 
-### 8.3 Pruebas mínimas de C completo
+### 8.4 Pruebas mínimas de C completo
 
 - dominio/arquitectura: exclusividad Persona–Cuenta, una principal `READY`, conjunto propio completo, raíces económicas inmutables y prohibición de escritura directa de Membresía/admisión/capability;
 - compatibilidad: Cuenta legacy, adopción B, B pendiente, identidad de 2 y 3+ Personas, principal distinta de Membresía ganadora, Persona sin correo y Grupo archivado;
@@ -486,7 +510,7 @@ deploy ni habilitación; C0 no entrega fusión ni habilita C1–C4 a usuarios.
 - seguridad: Rules deny-all, refs opacos, logs sin PII, Owner sin acceso al conjunto, correo revalidado y flag apagado falla cerrado;
 - regresión: A/A.1, B, Mis grupos, historial, padrón, No integrantes, Solicitudes/Invitaciones, obligaciones, avisos, recibos, tesorería y self-exit.
 
-### 8.4 Recorrido UAT de C3
+### 8.5 Recorrido UAT de C3
 
 1. Cuenta con Persona propia reconoce una ficha administrativa; comprobar que B sólo deja `RECOGNIZED_PENDING_MERGE` y el Owner aún puede corregirla.
 2. Abrir preview con Grupo archivado, Temporada cerrada y Membresía finalizada; comprobar que la revisión sigue disponible.
@@ -593,8 +617,11 @@ El código y la UAT B integrados en `acc7b263` acreditan estas decisiones. `RECO
 
 ### 10.4 Bloqueos reales y autorizaciones
 
-No queda decisión funcional o técnica bloqueante para implementar C0 localmente. C1–C3 requieren cierre acreditado del corte anterior y autorización de implementación correspondiente. C4 requiere autorización productiva específica para materialización/backfill remoto, configuración/flags, índices, housekeeping, canary, enable y rollback; ninguna evidencia local los autoriza implícitamente.
+No queda decisión funcional o técnica bloqueante para C0/C1. C2 y C3 requieren cierre acreditado del corte anterior y autorización de implementación correspondiente. C4 requiere autorización productiva específica para población/reproyección remota, configuración/flags, construcción de índices, housekeeping, canary, enable y rollback; ninguna evidencia local los autoriza implícitamente.
 
 ## 11. Cierre documental de esta revisión
 
-IUX-11A/A.1 e IUX-11B permanecen cerrados con UAT funcional aprobada; `acc7b263` es la base integrada vigente. D5-088 adopta las decisiones C y deja IUX-11C listo para implementación incremental con autorización separada. C0 está definido en §8.1 y no entrega funcionalidad a usuarios. IUX-11D y la ampliación Cuenta-sin-Persona permanecen fuera. Esta revisión es sólo documental y no autoriza código, configuración, índices, datos, backfills, commit, push ni despliegue.
+IUX-11A/A.1 e IUX-11B permanecen cerrados con UAT funcional aprobada. C0 y C1 quedan cerrados
+técnicamente como preparación interna; D5-090 registra C1 sin declarar entregada la fusión. C2–C4,
+IUX-11D y la ampliación Cuenta-sin-Persona permanecen fuera. No hubo población/reproyección, apply,
+backfill, construcción remota de índices, despliegue, habilitación ni cambios de datos UAT.

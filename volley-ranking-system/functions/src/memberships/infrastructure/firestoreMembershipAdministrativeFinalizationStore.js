@@ -27,6 +27,7 @@ const { assertMembershipCorrelated, hydrateActiveMembershipGuard, isAmbiguousTra
 const { assertActiveLifecycleCorrelated, assertFinalizedMembershipCorrelated, hydrateMembershipLifecycleGuard } = require("./firestoreMembershipLifecycleGuard");
 const { createMembershipTransactionObserver } = require("./membershipTransactionObservability");
 const { createDashboardTaskOutboxCapability } = require("../../dashboardTasks/public/dashboardTaskOutboxCapability");
+const { createIdentitySubjectAuthorization } = require("../../accountIdentities/application/identitySubjectAuthorization");
 
 const ACTION = "FINALIZE_ACTIVE_THIRD_PARTY_MEMBERSHIP";
 const SUCCESS = "MEMBERSHIP_FINALIZATION_CONFIRMED";
@@ -82,12 +83,14 @@ function toResult(intent) {
 function createFirestoreMembershipAdministrativeFinalizationStore({
   db, membershipRepository, groupCapability, personCapability, activeRosterCounter, activeRosterSearchProjection, now = () => Timestamp.now(),
   transactionObserver = createMembershipTransactionObserver(),
+  shadowObserver = () => {},
 }) {
   if (!db || !membershipRepository || !groupCapability || !personCapability || typeof now !== "function") {
     throw new TypeError("Administrative Membership finalization dependencies are required");
   }
   const intentReference = (intentId) => db.collection("membershipAdministrativeFinalizationIntents").doc(intentId);
   const dashboardTasks = createDashboardTaskOutboxCapability({ db, now });
+  const identityAuthorization = createIdentitySubjectAuthorization({ db, observer: shadowObserver });
 
   async function requireAccount(transaction, { actorUserId }) {
     const account = await personCapability.getAccount({ unitOfWork: transaction, userId: actorUserId });
@@ -114,6 +117,10 @@ function createFirestoreMembershipAdministrativeFinalizationStore({
     const rootSnapshot = await transaction.get(membershipRepository.reference(args.membershipId));
     if (!rootSnapshot.exists || rootSnapshot.data()?.groupId !== args.groupId) throw new MembershipTargetNotAccessibleError();
     const membership = membershipRepository.fromSnapshot(rootSnapshot);
+    try { await identityAuthorization.compareSubject({
+      unitOfWork: transaction, accountId: args.actorUserId, personId: membership.personId,
+      operation: "MEMBERSHIP_ADMIN_TARGET_SELF",
+    }); } catch { /* shadow evaluation cannot alter the effective legacy authorization */ }
     if (actorPerson && membership.personId === actorPerson.personId) throw new MembershipTargetIsSelfError();
     const targetPerson = await personCapability.getTarget({ unitOfWork: transaction, personId: membership.personId });
     if (targetPerson?.status !== "found" || targetPerson.personId !== membership.personId) throw new MembershipIncompatibleStateError("Target Person is unavailable");

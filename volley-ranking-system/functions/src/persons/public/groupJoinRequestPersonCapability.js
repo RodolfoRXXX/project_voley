@@ -5,6 +5,7 @@ const { createFirestorePersonRepository } = require("../infrastructure/firestore
 const { createFirestoreUserPersonLinkRepository } = require("../../users/infrastructure/firestoreUserPersonLinkRepository");
 const { createFirestoreSelfPersonReader } = require("../../infrastructure/firestoreSelfPersonReader");
 const { createFirestoreAccountIdentityStore } = require("../../accountIdentities/infrastructure/firestoreAccountIdentityStore");
+const { createIdentitySubjectAuthorization } = require("../../accountIdentities/application/identitySubjectAuthorization");
 
 function createGroupJoinRequestPersonCapability({ db }) {
   if (!db) throw new TypeError("db is required");
@@ -14,11 +15,16 @@ function createGroupJoinRequestPersonCapability({ db }) {
     personRepository: repository,
     accountIdentityStore: createFirestoreAccountIdentityStore({ db }),
   });
+  const identityAuthorization = createIdentitySubjectAuthorization({ db });
 
   return Object.freeze({
     async getOwnContext({ userId }) {
       try {
         const person = await selfReader.getByUserId(userId);
+        if (person) {
+          try { await identityAuthorization.compareSubject({ accountId: userId, personId: person.personId, operation: "GROUP_JOIN_REQUEST_OWN_SUBJECT" }); }
+          catch { /* shadow evaluation cannot alter the effective legacy response */ }
+        }
         return person
           ? Object.freeze({ status: "found", personId: person.personId })
           : Object.freeze({ status: "missing" });

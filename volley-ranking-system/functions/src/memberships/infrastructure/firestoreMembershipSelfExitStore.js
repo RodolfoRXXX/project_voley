@@ -33,6 +33,7 @@ const {
 } = require("./firestoreActiveMembershipGuard");
 const { assertActiveLifecycleCorrelated, hydrateMembershipLifecycleGuard } = require("./firestoreMembershipLifecycleGuard");
 const { createDashboardTaskOutboxCapability } = require("../../dashboardTasks/public/dashboardTaskOutboxCapability");
+const { createIdentitySubjectAuthorization } = require("../../accountIdentities/application/identitySubjectAuthorization");
 
 const INTENT_FIELDS = Object.freeze([
   "userId", "personId", "membershipId", "groupId", "seasonId", "activationOrdinal",
@@ -119,6 +120,7 @@ function createFirestoreMembershipSelfExitStore({
   lifecycleGuard,
   activeRosterCounter,
   activeRosterSearchProjection,
+  shadowObserver = () => {},
   now = () => Timestamp.now(),
 }) {
   if (!db || !membershipRepository || !groupRepository || !seasonRepository || !userPersonLinkRepository
@@ -130,6 +132,7 @@ function createFirestoreMembershipSelfExitStore({
     return db.collection("membershipSelfExitIntents").doc(intentId);
   }
   const dashboardTasks = createDashboardTaskOutboxCapability({ db, now });
+  const identityAuthorization = createIdentitySubjectAuthorization({ db, observer: shadowObserver });
 
   async function execute(args) {
     let transactionAttempt = 0;
@@ -140,6 +143,9 @@ function createFirestoreMembershipSelfExitStore({
         if (!account) throw new MembershipAccountRequiredError();
         if (!Object.prototype.hasOwnProperty.call(account, "personaId")) throw new MembershipPersonRequiredError();
         if (account.personaId !== args.personId) throw new MembershipPersonIncompatibleError();
+        try { await identityAuthorization.compareSubject({
+          unitOfWork: transaction, accountId: args.userId, personId: args.personId, operation: "MEMBERSHIP_SELF_EXIT",
+        }); } catch { /* shadow evaluation cannot alter the effective legacy authorization */ }
         const person = await personRepository.getById(args.personId, transaction);
         if (!person || person.personId !== args.personId) throw new MembershipPersonIncompatibleError();
 

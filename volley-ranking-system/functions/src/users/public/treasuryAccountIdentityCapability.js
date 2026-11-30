@@ -1,5 +1,7 @@
 "use strict";
 
+const { createIdentitySubjectAuthorization } = require("../../accountIdentities/application/identitySubjectAuthorization");
+
 function validId(value) { return typeof value === "string" && Boolean(value.trim()) && value === value.trim() && !value.includes("/"); }
 function accountCompatible(snapshot) {
   const data = snapshot.data();
@@ -9,8 +11,9 @@ function compatible(snapshot) {
   return accountCompatible(snapshot) && validId(snapshot.data()?.personaId);
 }
 
-function createTreasuryAccountIdentityCapability({ db }) {
+function createTreasuryAccountIdentityCapability({ db, shadowObserver = () => {} }) {
   if (!db) throw new TypeError("db is required");
+  const authorization = createIdentitySubjectAuthorization({ db, observer: shadowObserver });
   return Object.freeze({
     async getCanonicalAccount({ unitOfWork, accountId }) {
       const snapshot = await unitOfWork.get(db.collection("users").doc(accountId));
@@ -22,14 +25,34 @@ function createTreasuryAccountIdentityCapability({ db }) {
       const snapshot = await unitOfWork.get(db.collection("users").doc(accountId));
       if (!snapshot.exists || !Object.hasOwn(snapshot.data() || {}, "personaId")) return Object.freeze({ status: "MISSING" });
       if (!compatible(snapshot)) return Object.freeze({ status: "INCOMPATIBLE" });
+      try {
+        await authorization.compareSubject({ unitOfWork, accountId, personId: snapshot.data().personaId, operation: "CAPABILITY_OWN_SUBJECT" });
+      } catch { /* shadow evaluation cannot alter the effective legacy authorization */ }
       return Object.freeze({ status: "READY", accountId, personId: snapshot.data().personaId });
     },
     async resolveUniqueAccountForPerson({ unitOfWork, personId }) {
       const snapshot = await unitOfWork.get(db.collection("users").where("personaId", "==", personId).limit(2));
-      if (snapshot.empty) return Object.freeze({ status: "MISSING" });
-      if (snapshot.size !== 1) return Object.freeze({ status: "AMBIGUOUS" });
-      if (!compatible(snapshot.docs[0]) || snapshot.docs[0].data().personaId !== personId) return Object.freeze({ status: "INCOMPATIBLE" });
+      const status = snapshot.empty ? "MISSING" : snapshot.size !== 1 ? "AMBIGUOUS"
+        : (!compatible(snapshot.docs[0]) || snapshot.docs[0].data().personaId !== personId) ? "INCOMPATIBLE" : "READY";
+      try { await authorization.compareResolvedAccountForPerson({ unitOfWork, personId, operation: "CAPABILITY_REVERSE_LOOKUP" }); }
+      catch { /* shadow evaluation cannot alter the effective legacy authorization */ }
+      if (status !== "READY") return Object.freeze({ status });
       return Object.freeze({ status: "READY", accountId: snapshot.docs[0].id, personId });
+    },
+    compareSubjectForAccount(args) {
+      return authorization.compareSubject(args);
+    },
+    assertPersonInIdentity(args) {
+      return authorization.assertPersonInIdentity(args);
+    },
+    getIdentityPrincipal(args) {
+      return authorization.getPrincipalPerson(args);
+    },
+    listIdentityAssignments(args) {
+      return authorization.listAssignedPersons(args);
+    },
+    resolveIdentityAccountForPerson(args) {
+      return authorization.resolveAccountForPerson(args);
     },
   });
 }

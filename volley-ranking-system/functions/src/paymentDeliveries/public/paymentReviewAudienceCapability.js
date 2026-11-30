@@ -5,10 +5,10 @@ const { createTreasuryMembershipAuthorizationCapability } = require("../../membe
 const { createTreasuryAccountIdentityCapability } = require("../../users/public/treasuryAccountIdentityCapability");
 const d = require("../domain/paymentDelivery");
 
-function createPaymentReviewAudienceCapability({ db }) {
+function createPaymentReviewAudienceCapability({ db, shadowObserver = () => {} }) {
   const ownership = createGroupOwnershipContextCapability({ db });
   const memberships = createTreasuryMembershipAuthorizationCapability({ db });
-  const identities = createTreasuryAccountIdentityCapability({ db });
+  const identities = createTreasuryAccountIdentityCapability({ db, shadowObserver });
   const grants = db.collection("groupCapabilityGrants"); const slots = db.collection("groupCapabilityGrantSlots");
   const validGrant = (snapshot) => snapshot.exists && snapshot.data()?.grantId === snapshot.id
     && snapshot.data().capabilityId === d.CAPABILITY_ID && snapshot.data().schemaVersion === 1
@@ -57,6 +57,11 @@ function createPaymentReviewAudienceCapability({ db }) {
       const slot = await unitOfWork.get(slots.doc(d.reviewSlotId(group.groupId, accountId))); if (!slot.exists) return { status: "DENIED" };
       const grant = validGrant(await unitOfWork.get(grants.doc(slot.data().currentGrantId))); const reviewer = await evaluateGrant(unitOfWork, group, grant, slot);
       if (!reviewer) return { status: "DENIED" };
+      if (deliveryPersonId) {
+        try { await identities.compareSubjectForAccount({
+          unitOfWork, accountId, personId: deliveryPersonId, operation: "PAYMENT_DELIVERY_SELF_REVIEW",
+        }); } catch { /* shadow evaluation cannot alter the effective legacy authorization */ }
+      }
       if (deliveryPersonId && deliveryPersonId === reviewer.personId) return { status: "SELF_REVIEW" };
       return { status: "AUTHORIZED", kind: "REVIEWER", group, personId: reviewer.personId, grantId: reviewer.grantId };
     },

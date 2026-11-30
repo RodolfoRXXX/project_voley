@@ -9,6 +9,7 @@ const { createPaymentPersonPresentationCapability } = require("../../persons/pub
 const { createGroupTreasuryAuthorizationCapability } = require("../../treasury/public/groupTreasuryAuthorizationCapability");
 const { createSubjectPaymentApplicationsCapability } = require("../../paymentDeliveries/public/subjectPaymentApplicationsCapability");
 const { createSubjectPendingNoticeEvidenceCapability } = require("../../paymentDeliveries/public/subjectPendingNoticeEvidenceCapability");
+const { createIdentitySubjectAuthorization } = require("../../accountIdentities/application/identitySubjectAuthorization");
 const {
   conceptDto, exact, hash, hydrateConcept, hydrateOccurrence, iso, monthBounds, opaqueId, paymentDto,
   normalizeConceptName, normalizeExceptionReason, normalizePrincipalCorrectionExplanation, requireAmount, requireDueDate, requireId, requireKind, requirePrincipalCorrectionReason, requireVersion, stable,
@@ -38,6 +39,7 @@ function createFirestorePaymentStore({ db, now = () => Timestamp.now(), testHook
   const treasuryAuthorization = createGroupTreasuryAuthorizationCapability({ db });
   const subjectApplications = createSubjectPaymentApplicationsCapability({ db });
   const subjectPendingNotices = createSubjectPendingNoticeEvidenceCapability({ db, testHooks });
+  const identityAuthorization = createIdentitySubjectAuthorization({ db, observer: testHooks.shadowObserver || (() => {}) });
 
   function isTransient(error) { return ["cancelled", "deadline-exceeded", "resource-exhausted", "aborted", "unavailable", 1, 4, 8, 10, 14].includes(error?.code); }
   function map(error) {
@@ -361,7 +363,7 @@ function createFirestorePaymentStore({ db, now = () => Timestamp.now(), testHook
   async function listPayments(userId, input, own) {
     try { return await db.runTransaction(async (transaction) => {
       let field; let value; let group = null;
-      if (own) { const user = await account(transaction, userId, true); field = "personId"; value = user.personaId; }
+      if (own) { const user = await account(transaction, userId, true); try { await identityAuthorization.compareSubject({ unitOfWork: transaction, accountId: userId, personId: user.personaId, operation: "PAYMENT_LIST_OWN_SUBJECT" }); } catch { /* shadow evaluation cannot alter the effective legacy response */ } field = "personId"; value = user.personaId; }
       else { group = await economicGroup(transaction, userId, input.groupId); field = "groupId"; value = input.groupId; }
       const status = input.status || (input.economicStates ? "OPEN" : null);
       const scope = { contract: own ? "my-obligations" : "group-obligations", userId, ...(group ? { groupId: group.groupId } : { personId: value }), status, economicStates: input.economicStates || null, pageSize: input.pageSize }; const anchor = readCursor(input.cursor, scope);
@@ -389,6 +391,7 @@ function createFirestorePaymentStore({ db, now = () => Timestamp.now(), testHook
     try { return await db.runTransaction(async (transaction) => {
       const user = await account(transaction, userId, true);
       const membershipSnapshot = await transaction.get(db.collection("memberships").doc(input.membershipId)); const membership = membershipSnapshot.data();
+      if (membershipSnapshot.exists && typeof membership?.personId === "string") { try { await identityAuthorization.compareSubject({ unitOfWork: transaction, accountId: userId, personId: membership.personId, operation: "PAYMENT_MEMBERSHIP_SUBJECT" }); } catch { /* shadow evaluation cannot alter the effective legacy response */ } }
       if (!membershipSnapshot.exists || membership?.estado !== "activa" || membership.personId !== user.personaId || membership.groupId !== input.groupId || typeof membership.seasonId !== "string") throw new PaymentNotAccessibleError();
       const [groupSnapshot, seasonSnapshot] = await Promise.all([
         transaction.get(db.collection("groups").doc(input.groupId)),
@@ -626,6 +629,7 @@ function createFirestorePaymentStore({ db, now = () => Timestamp.now(), testHook
     if (!groupSnapshot.exists) throw new PaymentNotAccessibleError();
     let group; try { group = hydrateGroup(groupSnapshot.id, groupSnapshot.data()); } catch (cause) { throw new PaymentIncompatibleStateError({ cause }); }
     if (group.ownerId === userId) return "OWNER";
+    try { await identityAuthorization.compareSubject({ unitOfWork: transaction, accountId: userId, personId: payment.personId, operation: "PAYMENT_HISTORY_SUBJECT" }); } catch { /* shadow evaluation cannot alter the effective legacy response */ }
     if (!user.personaId || payment.personId !== user.personaId) throw new PaymentNotAccessibleError();
     const membership = await transaction.get(db.collection("memberships").doc(payment.membershipId)); const data = membership.data();
     if (!membership.exists || data?.personId !== payment.personId || data.groupId !== payment.groupId || data.seasonId !== payment.seasonId || !["activa", "finalizada"].includes(data.estado)) throw new PaymentNotAccessibleError();
@@ -664,6 +668,7 @@ function createFirestorePaymentStore({ db, now = () => Timestamp.now(), testHook
   async function getMyPaymentObligationDetail(userId, input) {
     try { return await db.runTransaction(async (transaction) => {
       const user = await account(transaction, userId, true); const payment = persistedPayment(await transaction.get(payments.doc(input.paymentId)));
+      if (payment) { try { await identityAuthorization.compareSubject({ unitOfWork: transaction, accountId: userId, personId: payment.personId, operation: "PAYMENT_DETAIL_SUBJECT" }); } catch { /* shadow evaluation cannot alter the effective legacy response */ } }
       if (!payment || payment.personId !== user.personaId) throw new PaymentNotAccessibleError();
       const membership = await transaction.get(db.collection("memberships").doc(payment.membershipId)); const data = membership.data();
       if (!membership.exists || data?.personId !== payment.personId || data.groupId !== payment.groupId || data.seasonId !== payment.seasonId || !["activa", "finalizada"].includes(data.estado)) throw new PaymentNotAccessibleError();

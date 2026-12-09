@@ -709,3 +709,31 @@ transaccional, avisos de Persona ausente y ajustes responsive. Los focales final
 C4 conserva materialización/configuración/índices/housekeeping/canary/habilitación productiva y
 rollback operacional con autorización separada. El flag C3 permanece apagado por defecto fuera del
 demo. La reversión de fusiones confirmadas permanece fuera de alcance.
+
+## 14. Definición operativa por cortes de IUX-11C4
+
+La definición implementable se mantiene en
+[IUX-11C4 — Definición operativa](./IUX-11C4-definicion-operativa.md). El código obliga a comenzar por
+**C4A — activación y continuidad**: el flag actual bloquea también resultado/recovery, el gate demo
+decide consumidores 1..N y efectos de commit, y el frontend no separa iniciar de retomar. C4A crea tres
+contratos backend independientes: admisión de fusión nueva, acceso consolidado efectivo y recovery de
+una operación correlacionada.
+
+Por defecto no se admiten fusiones. Una cohorte privada backend acredita Cuentas explícitas; nunca el
+frontend o el payload. Retirar una Cuenta detiene sólo inicios nuevos: identidad `READY` plural o
+`MERGING` válida conserva lectura/autorización 1..N, y confirmaciones existentes conservan
+resultado/recovery. Legacy y `MIRRORED_SINGLE` mantienen contrato singular. Estado incompatible falla
+cerrado, sin fallback.
+
+La secuencia es `C4A → C4B/C4C → C4D → C4R`: activación/continuidad; operadores y recovery;
+reproyección/cobertura; observabilidad/retención; y finalmente rollout remoto con autorización propia.
+C4A es implementable localmente sin decisión funcional nueva. Proyecto, cohorte real, responsables,
+ventana, App Check, secretos/IAM y umbrales basados en tráfico pertenecen a C4R.
+
+App Check ya consta como gate transversal B, pero no está aplicado: reduce clientes no atestados y
+abuso, sin sustituir Auth, autorización, cohorte, self, idempotencia o recovery. Su política sigue
+pendiente y no se adopta implícitamente aquí.
+
+IUX-06A permanece fuera de C4. Se propone mantenimiento independiente para reemplazar su
+caracterización obsoleta por comprobaciones útiles del diseño vigente; mientras tanto impide afirmar
+suite completa aprobada, pero no bloquea técnicamente identidad/recuperación de C4A.

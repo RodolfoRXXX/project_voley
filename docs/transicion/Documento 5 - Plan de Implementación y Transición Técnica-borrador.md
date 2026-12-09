@@ -3491,3 +3491,32 @@ descarte/reconsideración transaccional, avisos de ausencia y responsive. C3 que
 C4 mantiene población/reproyección remota, configuración/secretos, índices, housekeeping, canary,
 enable y rollback con autorización específica. El flag sigue apagado por defecto. Deshacer una
 fusión confirmada no está implementado ni aprobado y permanece fuera de alcance.
+
+D5-093 define operativamente IUX-11C4 por cortes sin cerrarlo ni autorizar operaciones remotas. El código
+demuestra que el primer riesgo no es el backfill: un flag único bloquea inicio/resultado/recovery, el
+gate demo decide consumidores consolidados y efectos finales, y la UI no separa iniciar de retomar.
+
+Se adopta la secuencia documental `C4A → C4B/C4C → C4D → C4R`. C4A separa admisión de fusión nueva,
+lectura/autorización consolidada efectiva y recovery correlacionado; C4B crea operadores e inventario;
+C4C acredita reproyección/cobertura; C4D aporta observabilidad y housekeeping; C4R reserva despliegue,
+índices, configuración, datos, sombra y canary para autorizaciones remotas posteriores.
+
+Son decisiones vigentes los invariantes 1..N, continuidad, self, idempotencia, retención separada,
+ausencia de undo y autorización remota propia. Son propuestas pendientes de implementación/medición los
+nombres de cortes, recurso de cohorte, estados de disponibilidad, umbrales temporales/de rendimiento y
+mecanismo App Check; documentarlos no los habilita productivamente.
+
+C4A usa default deny y cohorte privada backend. Retirar una Cuenta sólo detiene nuevos inicios:
+identidades plurales/`MERGING` válidas conservan acceso 1..N y las operaciones existentes conservan
+resultado/recovery. Legacy/`MIRRORED_SINGLE` mantienen contrato; divergencia falla cerrado. No existe
+`ON` global en el primer corte ni se selecciona proyecto.
+
+App Check continúa como gate transversal B pendiente de política/enforcement; no reemplaza Auth,
+autorización, cohorte, self, idempotencia o recovery. IUX-06A sigue separada: se propone mantenimiento
+independiente para actualizar su caracterización obsoleta conservando comprobaciones útiles del diseño
+vigente. No bloquea técnicamente C4A, pero la suite global no puede declararse aprobada.
+
+No quedan decisiones funcionales para C4A. Proyecto, cohorte real, responsables/ventana, IAM/secretos,
+política App Check, baseline/umbrales reales, scheduler/tablero y toda operación remota pueden esperar a
+C4R y requieren autorización específica. C4 queda `DEFINIDO POR CORTES; C4A IMPLEMENTABLE; NO
+IMPLEMENTADO; NO HABILITADO`.

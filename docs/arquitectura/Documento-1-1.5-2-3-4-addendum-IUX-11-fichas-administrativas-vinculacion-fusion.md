@@ -406,3 +406,29 @@ C4 sigue siendo el único corte para operaciones productivas: población/reproye
 configuración/secretos, índices, housekeeping, canary, enable y rollback. El flag permanece `false`
 por defecto fuera de demos. Undo o reversión de una fusión confirmada requiere una definición futura
 independiente y queda fuera de alcance.
+
+## 14. Addendum operativo C4 por cortes
+
+C4 queda definido, no cerrado ni autorizado para ejecución. La dependencia mínima segura es
+`C4A → C4B/C4C → C4D → C4R`. C4A separa admisión nueva, autoridad consolidada y recovery; C4B aporta
+operadores/inventario; C4C acredita proyección/cobertura; C4D aporta métricas y limpieza; C4R contiene
+toda operación remota.
+
+Normativamente, una identidad plural `READY` o una transición `MERGING` correlacionada obliga a usar
+autorización consolidada aunque se apague admisión o se retire la Cuenta de la cohorte. Resultado y
+recovery de una confirmación existente tampoco dependen de la cohorte. Sólo legacy y
+`MIRRORED_SINGLE` exacta conservan decisión singular. Incompatibilidad o cobertura desconocida falla
+cerrado, sin reparación ni fallback.
+
+La cohorte se acredita en backend mediante recurso privado/adapter server-side, con default deny y
+Rules deny-all. Frontend, payload, variable pública o lista embebida no conceden acceso. C4A no admite
+`ON` global y sus pruebas sólo usan Emulator aislado. Los scripts Emulator actuales conservan sus
+guardas; los operadores remotos serán artefactos distintos y requerirán autorización propia.
+
+App Check permanece como gate transversal previo ya registrado en B. No autentica ni autoriza y no
+sustituye cohorte, Rules, self, idempotencia o recovery; la política/enforcement sigue siendo decisión
+operativa pendiente. No hay decisión funcional pendiente para C4A.
+
+IUX-06A se mantiene separada. Un mantenimiento independiente debe re-caracterizar la presentación
+vigente conservando jerarquía, responsive, overflow y estados; C4 no modifica la prueba obsoleta. La
+deuda no bloquea técnicamente C4A, pero impide declarar verde la suite global.

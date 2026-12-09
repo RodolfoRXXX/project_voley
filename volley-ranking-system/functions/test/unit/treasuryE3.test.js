@@ -41,7 +41,9 @@ test("E3-02 separa autorizacion Owner por Cuenta de contexto delegado", () => {
   assert.match(store, /async function getMyContext[\s\S]*?requireActor\(/);
   assert.match(store, /async function listForOwner[\s\S]*?ensureOwnedContext\(/);
   assert.match(store, /async function grant[\s\S]*?ensureOwnedContext\(/);
-  assert.match(store, /resolveUniqueAccountForPerson\(/);
+  assert.match(identity, /resolveUniqueAccountForPerson\(/, "el puerto legacy conserva su contrato C1");
+  assert.match(identity, /resolveEffectiveAccountForPerson\(/, "C4A expone un puerto efectivo separado");
+  assert.match(store, /resolveEffectiveAccountForPerson\(/);
 });
 
 test("E3-02 UI distingue comando, roster e historia al diagnosticar", () => {

@@ -5,7 +5,6 @@ const { InvalidUserStateError } = require("../../users/domain/user");
 const { createFirestorePersonRepository } = require("../infrastructure/firestorePersonRepository");
 const { createFirestoreUserPersonLinkRepository } = require("../../users/infrastructure/firestoreUserPersonLinkRepository");
 const { createIdentitySubjectAuthorization } = require("../../accountIdentities/application/identitySubjectAuthorization");
-const { enabled: demoConsolidatedReadsEnabled } = require("../../accountIdentities/application/demoConsolidatedReads");
 
 function createActiveGroupMemberPersonCapability({ db }) {
   if (!db) throw new TypeError("db is required");
@@ -31,13 +30,13 @@ function createActiveGroupMemberPersonCapability({ db }) {
     async getPresentation({ unitOfWork, personId }) {
       try {
         let presentationPersonId = personId;
-        if (demoConsolidatedReadsEnabled()) {
-          const resolved = await identityAuthorization.resolveAccountForPerson({ unitOfWork, personId });
-          if (["LEGACY_SINGLE", "MIRRORED_SINGLE", "READY", "MERGING"].includes(resolved.status)) {
-            const principal = await identityAuthorization.getPrincipalPerson({ unitOfWork, accountId: resolved.accountId });
-            if (["LEGACY_SINGLE", "MIRRORED_SINGLE", "READY", "MERGING"].includes(principal.status)) presentationPersonId = principal.personId;
-          }
+        const resolved = await identityAuthorization.resolveAccountForPerson({ unitOfWork, personId });
+        if (["LEGACY_SINGLE", "MIRRORED_SINGLE", "READY", "MERGING"].includes(resolved.status)) {
+          const principal = await identityAuthorization.getPrincipalPerson({ unitOfWork, accountId: resolved.accountId });
+          if (["LEGACY_SINGLE", "MIRRORED_SINGLE", "READY", "MERGING"].includes(principal.status)) presentationPersonId = principal.personId;
+          else return Object.freeze({ status: "unavailable" });
         }
+        else if (["INCOMPATIBLE", "AMBIGUOUS"].includes(resolved.status)) return Object.freeze({ status: "unavailable" });
         const person = await personRepository.getById(presentationPersonId, unitOfWork);
         if (!person) return Object.freeze({ status: "unavailable" });
         return Object.freeze({ status: "available", firstName: person.nombre, lastName: person.apellido });

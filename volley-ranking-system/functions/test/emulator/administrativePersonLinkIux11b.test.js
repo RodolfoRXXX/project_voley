@@ -82,7 +82,10 @@ test("IUX-11B vincula, rechaza, recupera y coordina carreras sin efectos parcial
     const switchedAccount = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "getMyAdministrativePersonLinkCandidate", { candidateRef: original.candidateRef }, concurrent.token);
     assert.equal(reason(switchedAccount), "CURSOR_INVALID");
     const reviewed = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "getMyAdministrativePersonLinkCandidate", { candidateRef: original.candidateRef }, target.token);
-    assert.equal(reviewed.status, 200, JSON.stringify(reviewed.body)); assert.equal(reviewed.body.result.measurement.firestoreReads, 9); assert.equal(reviewed.body.result.candidate.originGroup.archived, true); assert.equal(reviewed.body.result.candidate.participation.membershipId, created.get("target").membershipId); assert.equal(reviewed.body.result.candidate.participation.status, "finalizada"); assert.equal(reviewed.body.result.candidate.participation.seasonStatus, "cerrada");
+    assert.equal(reviewed.status, 200, JSON.stringify(reviewed.body)); assert.equal(reviewed.body.result.measurement.firestoreReads, 10);
+    assert.equal(reviewed.body.result.measurement.firestoreReadBudget, 10); assert.equal(reviewed.body.result.measurement.cohortReads, 1);
+    assert.equal(reviewed.body.result.candidate.mergeAvailability, "NEW_DISABLED");
+    assert.equal(reviewed.body.result.candidate.originGroup.archived, true); assert.equal(reviewed.body.result.candidate.participation.membershipId, created.get("target").membershipId); assert.equal(reviewed.body.result.candidate.participation.status, "finalizada"); assert.equal(reviewed.body.result.candidate.participation.seasonStatus, "cerrada");
 
     const rejected = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "rejectMyAdministrativePersonLinkCandidate", { candidateRef: original.candidateRef, expectedEmailRevision: original.emailRevision, idempotencyKey: "iux11b-reject-target-0001" }, target.token);
     assert.equal(rejected.body.result.outcome, "REJECTED", JSON.stringify(rejected.body));

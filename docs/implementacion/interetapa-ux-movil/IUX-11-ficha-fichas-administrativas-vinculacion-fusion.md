@@ -709,3 +709,62 @@ transaccional, avisos de Persona ausente y ajustes responsive. Los focales final
 C4 conserva materialización/configuración/índices/housekeeping/canary/habilitación productiva y
 rollback operacional con autorización separada. El flag C3 permanece apagado por defecto fuera del
 demo. La reversión de fusiones confirmadas permanece fuera de alcance.
+
+## 14. Definición operativa por cortes de IUX-11C4
+
+La definición implementable se mantiene en
+[IUX-11C4 — Definición operativa](./IUX-11C4-definicion-operativa.md). El código obliga a comenzar por
+**C4A — activación y continuidad**: el flag actual bloquea también resultado/recovery, el gate demo
+decide consumidores 1..N y efectos de commit, y el frontend no separa iniciar de retomar. C4A crea tres
+contratos backend independientes: admisión de fusión nueva, acceso consolidado efectivo y recovery de
+una operación correlacionada.
+
+Por defecto no se admiten fusiones. Una cohorte privada backend acredita Cuentas explícitas; nunca el
+frontend o el payload. Retirar una Cuenta detiene sólo inicios nuevos: identidad `READY` plural o
+`MERGING` válida conserva lectura/autorización 1..N, y confirmaciones existentes conservan
+resultado/recovery. Legacy y `MIRRORED_SINGLE` mantienen contrato singular. Estado incompatible falla
+cerrado, sin fallback.
+
+La secuencia es `C4A → C4B/C4C → C4D → C4R`: activación/continuidad; operadores y recovery;
+reproyección/cobertura; observabilidad/retención; y finalmente rollout remoto con autorización propia.
+C4A es implementable localmente sin decisión funcional nueva. Proyecto, cohorte real, responsables,
+ventana, App Check, secretos/IAM y umbrales basados en tráfico pertenecen a C4R.
+
+App Check ya consta como gate transversal B, pero no está aplicado: reduce clientes no atestados y
+abuso, sin sustituir Auth, autorización, cohorte, self, idempotencia o recovery. Su política sigue
+pendiente y no se adopta implícitamente aquí.
+
+IUX-06A permanece fuera de C4. Se propone mantenimiento independiente para reemplazar su
+caracterización obsoleta por comprobaciones útiles del diseño vigente; mientras tanto impide afirmar
+suite completa aprobada, pero no bloquea técnicamente identidad/recuperación de C4A.
+
+## 15. Cierre técnico local de IUX-11C4A
+
+C4A queda cerrado técnicamente en local sobre base
+`aa8271821f86613aeed784920481a7f63d985753`. La definición por cortes se versionó en
+`d8b25824479f9b377dde4fa734e53b80d458ebe4` y la implementación/pruebas en
+`761adf5303b6a4cf52a999157ddad160cc7a25dc`.
+
+El backend deniega inicios fuera de Emulator `demo-*` sin leer configuración y exige una cohorte
+privada exacta para operaciones nuevas. Retirar la cohorte antes de confirmar impide crear la
+operación; retirarla después de iniciada conserva resultado, retry y recovery de la misma operación,
+sin permitir cambiar elecciones. La autorización y los readers efectivos 1..N no dependen del
+adaptador demo: `READY` y `MERGING` correlacionado exigen assignments completos, revisión estable y
+paginación coherente; toda incompatibilidad falla cerrada sin volver a `users.personaId`.
+
+El puerto legacy `resolveUniqueAccountForPerson` conserva el contrato C1 y los consumidores que
+requieren identidad efectiva usan el puerto explícito `resolveEffectiveAccountForPerson`. Membresías,
+historia, economía, Tesorería, revisión de pagos, recibos y restricciones self consideran todas las
+Personas consolidadas. Rules niega acceso cliente a la cohorte. El detalle B consume como máximo una
+lectura de cohorte adicional: 10 lecturas con Temporada en Emulator y 0 lecturas de cohorte fuera de
+Emulator.
+
+La evidencia automatizada queda separada de la UAT humana previa de C3: focal C4A/C3 `6/6`, focales
+unitarios C4A/Membresías/C3/Tesorería `39/39`, C2 `6/6`, C1 `2/2`, C0 `2/2`, B `1/1` y focal económico
+`60/60`. TypeScript, lint baseline, sintaxis Functions `606/606`, build y diff check pasan. Unitarias
+globales `525/526`: persiste exclusivamente la deuda histórica IUX-06A sobre `gridTemplateColumns`.
+
+C4A no habilita producción ni aporta proveedor productivo de cohortes. C4B, C4C, C4D y C4R,
+incluidos operadores, cobertura remota, observabilidad, housekeeping, App Check, canary, despliegue y
+rollback operativo, permanecen pendientes y requieren autorizaciones posteriores. No se implementa
+reversión de fusiones.

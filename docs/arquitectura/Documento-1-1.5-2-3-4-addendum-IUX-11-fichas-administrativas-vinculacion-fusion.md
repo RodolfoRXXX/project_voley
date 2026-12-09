@@ -2,8 +2,8 @@
 
 ## 1. Estado y precedencia
 
-- **Estado:** `D5-085 CIERRA IUX-11A/A.1; D5-087 CIERRA IUX-11B; D5-088 ADOPTA C-N1/C-F1/C-A1/C-C1 Y DEJA IUX-11C LISTO POR CORTES CON AUTORIZACIÓN SEPARADA`.
-- **Fecha:** 26 de noviembre de 2026.
+- **Estado:** `D5-085 CIERRA IUX-11A/A.1; D5-087 CIERRA IUX-11B; D5-092 CIERRA IUX-11C3 LOCAL CON UAT HUMANA APROBADA; C4 PRODUCTIVO PENDIENTE`.
+- **Fecha:** 9 de diciembre de 2026.
 - **Ámbito:** Cuenta, Identidad, Persona, Grupo, Temporada, Membresía, Solicitud, Invitación, capabilities y economía.
 - **Ficha:** `IUX-11 — Fichas administrativas, vinculación y fusión`.
 
@@ -369,3 +369,40 @@ No queda bloqueo funcional para C0. C0–C2 son preparación técnica invisible 
 11. custodia contextual, archivo, bloqueo de delete y `ORPHANED_CUSTODY` acreditados antes de autorizar A.
 
 IUX-11A/A.1 e IUX-11B permanecen cerrados; `acc7b263` es la base integrada verificada. D5-088 adopta las decisiones de C y permite planificar implementación por cortes con autorización separada. Correo externo y directorio de Cuentas sin Persona quedan fuera. Esta revisión no autoriza código, configuración, índices, secrets, backfill, migración, commit, push, despliegue, cambios de datos UAT ni habilitación productiva.
+
+## 12. Addendum post-UAT de C3
+
+1. `ensureMyPerson` acepta únicamente Nombre y Apellido. El correo de la Persona nueva procede del
+   correo primario leído por Firebase Admin para la Cuenta autenticada. Correo ausente falla antes de
+   la transacción; correo aportado por cliente invalida el payload. La regla no modifica Personas ya
+   existentes ni la edición administrativa autorizada.
+2. El listado B/C devuelve presencia global de **Por revisar** y **Pendientes de fusión** separada de
+   los ítems paginados. La respuesta distingue presencia, ausencia acreditada y cobertura
+   desconocida. El cliente no infiere vacío a partir de la página, de un error ni de haber abierto la
+   pestaña.
+3. El rechazo estable se amplía a `RECOGNIZED_PENDING_MERGE` sólo con candidatura vigente, custodia
+   `UNLINKED`, cobertura completa y ausencia de confirmación. En la misma transacción incrementa la
+   revisión de decisión e invalida todo manifest `PREPARED` correlacionado.
+4. La preparación recuperada y la confirmación aceptan exclusivamente manifests `PREPARED`. La
+   carrera descarte–confirmación produce un único ganador: rechazo + preview inválido, o fusión
+   iniciada/confirmada + recuperación. Nunca ambos.
+5. `MERGE_IN_PROGRESS` remite a recovery y `MERGED` es terminal. Este flujo no borra Persona,
+   Membresías o historia y no implementa undo.
+6. La navegación histórica permanece sólo en **Mi perfil → Historial de grupos**. Los indicadores y
+   Actualizar siguen los patrones accesibles existentes, sin listeners ni consultas por tarjeta.
+
+## 13. Cierre normativo local de C3
+
+C3 queda cerrado localmente con aprobación humana del recorrido funcional y de los ajustes finales
+del BUILD_ID `uylvdudP002rnfIuf-l8V`. La aceptación humana, los builds de revisión y los escenarios
+demo se registran por separado de la evidencia automatizada en el informe.
+
+El incidente UAT comprobó una transición recuperable después de efectos adquiridos. La solución es
+recuperar la operación existente por su referencia idempotente y aceptar sólo el estado `MERGING`
+correlacionado; nunca reparar guards contradictorios, crear otra operación o convertir una
+incompatibilidad real en éxito. La candidatura y los readers reflejan el resultado autoritativo.
+
+C4 sigue siendo el único corte para operaciones productivas: población/reproyección remota,
+configuración/secretos, índices, housekeeping, canary, enable y rollback. El flag permanece `false`
+por defecto fuera de demos. Undo o reversión de una fusión confirmada requiere una definición futura
+independiente y queda fuera de alcance.

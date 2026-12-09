@@ -2,7 +2,7 @@
 
 **SPORTEXA**
 
-*Borrador consolidado - IUX-11C3 cerrado localmente con UAT humana aprobada; C4 pendiente - 9 de diciembre de 2026*
+*Borrador consolidado - IUX-11C3 cerrado con UAT humana aprobada; IUX-11C4A cerrado técnicamente en local sin habilitación productiva - 9 de diciembre de 2026*
 
 > Fuente Markdown operativa recuperada del PDF consolidado. Incorpora la ejecución posterior de las Etapas 0, 1 y 2. El PDF de FASE 2 permanece como antecedente histórico hasta una publicación documental posterior.
 
@@ -39,7 +39,7 @@ Estado operativo del plan:
 - `ETAPA 1 CERRADA`;
 - `ETAPA 2 CERRADA CON RIESGO RESIDUAL ACEPTADO`;
 - `ETAPA 3 ABIERTA — ALCANCE FUNCIONAL Y TÉCNICO LOCAL COMPLETO; E3-09 Y E3-10 CON HABILITACIÓN PRODUCTIVA PENDIENTE`;
-- `INTERETAPA IUX ENTRE E3 Y E4 — IUX-01, IUX-03, IUX-04 E IUX-05 CERRADOS TÉCNICAMENTE EN LOCAL; IUX-06A/B/C1/C2-P01/C2-P02/D INTEGRADOS EN DEV CON UAT COMPLEMENTARIA PENDIENTE EN A/B/C1; IUX-07, IUX-08 E IUX-09 CERRADOS E INTEGRADOS EN DEV CON UAT HUMANA APROBADA; IUX-10 CERRADO; IUX-11A/A.1, IUX-11B E IUX-11C3 CERRADOS LOCALMENTE CON UAT HUMANA APROBADA, C0–C2 CERRADOS TÉCNICAMENTE Y C4/HABILITACIÓN PRODUCTIVA PENDIENTES SEGÚN D5-088–D5-092; REVERSIÓN DE FUSIONES FUERA DE ALCANCE; CORREO EXTERNO/DIRECTORIO AMPLIADO FUERA DE ALCANCE; IUX-02A/B INTEGRADOS EN LOCAL E IUX-02 SIN HABILITACIÓN PRODUCTIVA`;
+- `INTERETAPA IUX ENTRE E3 Y E4 — IUX-01, IUX-03, IUX-04 E IUX-05 CERRADOS TÉCNICAMENTE EN LOCAL; IUX-06A/B/C1/C2-P01/C2-P02/D INTEGRADOS EN DEV CON UAT COMPLEMENTARIA PENDIENTE EN A/B/C1; IUX-07, IUX-08 E IUX-09 CERRADOS E INTEGRADOS EN DEV CON UAT HUMANA APROBADA; IUX-10 CERRADO; IUX-11A/A.1, IUX-11B E IUX-11C3 CERRADOS LOCALMENTE CON UAT HUMANA APROBADA, C0–C2 Y C4A CERRADOS TÉCNICAMENTE, C4B/C4C/C4D/C4R Y HABILITACIÓN PRODUCTIVA PENDIENTES SEGÚN D5-088–D5-093; REVERSIÓN DE FUSIONES FUERA DE ALCANCE; CORREO EXTERNO/DIRECTORIO AMPLIADO FUERA DE ALCANCE; IUX-02A/B INTEGRADOS EN LOCAL E IUX-02 SIN HABILITACIÓN PRODUCTIVA`;
 - Etapas 4 a 9 conservadas a nivel de roadmap.
 
 El detalle de cada incremento permanece en su Ficha de Incremento Implementable, informe y cierre.
@@ -2857,6 +2857,8 @@ La paralelización no deberá utilizarse para ocultar dependencias todavía no r
 | D5-092 | Registra implementación, incidente/recovery, correctivos post-UAT y cierre local de `IUX-11C3 — preview, confirmación y fusión en demo` | CERRADO LOCALMENTE; UAT HUMANA APROBADA; C4 PRODUCTIVO PENDIENTE | IUX / IUX-11C3 / Identidad / Preview / UAT / cierre | Base `550af7cb63c3a8ce842a5ec7094e1eaa4468def1`; implementación/pruebas `d24084ed`. El usuario aprobó el recorrido funcional y los ajustes finales del BUILD_ID `uylvdudP002rnfIuf-l8V`. El incidente original se debió a interpretar una transición `MERGING` correlacionada como divergencia después de adquirir efectos; se preservó evidencia y se recuperó la misma operación idempotente sin duplicar efectos. Los correctivos incluyen recovery de respuesta perdida, historia/archivo, consecuencias, correo Auth/Admin, presencia/descarte y accesibilidad responsive. Focales C3 `6/6`, C2 `6/6`, C1 `2/2`, C0 `2/2`, B `1/1`; TypeScript, lint baseline, sintaxis `603/603`, build y diff aprobados. Unitarias `522/523` sólo por IUX-06A. Flag apagado por defecto; sin merge/push/deploy ni operaciones remotas. C4 y habilitación productiva requieren autorización separada; reversión de fusiones fuera de alcance. |
 
 
+| D5-093 | Define IUX-11C4 por cortes y registra el cierre técnico local de `IUX-11C4A — activación y continuidad` | C4A CERRADO TÉCNICAMENTE EN LOCAL; PRODUCCIÓN DENEGADA; C4B/C4C/C4D/C4R PENDIENTES | IUX / IUX-11C4A / Identidad / Activación / Continuidad | Definición `d8b25824479f9b377dde4fa734e53b80d458ebe4`; implementación/pruebas `761adf5303b6a4cf52a999157ddad160cc7a25dc`. Nuevos inicios requieren Emulator `demo-*` y cohorte backend privada; fuera de Emulator se deniegan con 0 lecturas de cohorte. Retirar cohorte antes de confirmar bloquea una operación nueva; después de iniciada conserva resultado/retry/recovery sin cambiar elecciones. Identidades `READY` y `MERGING` correlacionadas mantienen acceso 1..N y self sobre todas las Personas; incompatibilidad falla cerrada sin fallback singular. El puerto legacy C1 se conserva y los consumidores efectivos usan un puerto separado. Rules niega cohortes. Focal C4A/C3 `6/6`, unitarias focales `39/39`, C2 `6/6`, C1 `2/2`, C0 `2/2`, B `1/1`, economía `60/60`; TypeScript, lint, sintaxis `606/606`, build y diff aprobados. Unitarias `525/526` sólo por IUX-06A. Sin UAT nueva, producción, deploy, configuración, índices, datos, materialización ni backfill remoto. |
+
 # 9. Decisiones abiertas no bloqueantes
 
 
@@ -3518,5 +3520,12 @@ vigente. No bloquea técnicamente C4A, pero la suite global no puede declararse 
 
 No quedan decisiones funcionales para C4A. Proyecto, cohorte real, responsables/ventana, IAM/secretos,
 política App Check, baseline/umbrales reales, scheduler/tablero y toda operación remota pueden esperar a
-C4R y requieren autorización específica. C4 queda `DEFINIDO POR CORTES; C4A IMPLEMENTABLE; NO
-IMPLEMENTADO; NO HABILITADO`.
+C4R y requieren autorización específica. C4 queda `DEFINIDO POR CORTES; C4A CERRADO TÉCNICAMENTE
+EN LOCAL; C4B/C4C/C4D/C4R PENDIENTES; PRODUCCIÓN NO HABILITADA`.
+
+El cierre C4A conserva separada la evidencia automatizada de la UAT humana C3. La implementación
+`761adf5303b6a4cf52a999157ddad160cc7a25dc` acredita default deny, cohorte backend privada,
+continuidad 1..N independiente del gate demo y recovery correlacionado después de retirar cohorte.
+No reemplaza contratos legacy: agrega puertos efectivos explícitos. El presupuesto B sube sólo en
+Emulator de 9 a 10 lecturas para el detalle con Temporada; fuera de Emulator la cohorte consume 0.
+Rules niega acceso cliente. C4A no habilita producción ni autoriza C4B/C4C/C4D/C4R.

@@ -4,6 +4,7 @@ const { createGroupOwnershipContextCapability } = require("../../groups/public/g
 const { createTreasuryMembershipAuthorizationCapability } = require("../../memberships/public/treasuryMembershipAuthorizationCapability");
 const { createTreasuryAccountIdentityCapability } = require("../../users/public/treasuryAccountIdentityCapability");
 const { CAPABILITY_ID, hydrateGrant, hydrateSlot, slotId } = require("../domain/treasury");
+const { enabled: demoConsolidatedReadsEnabled } = require("../../accountIdentities/application/demoConsolidatedReads");
 
 function createGroupTreasuryAuthorizationCapability({ db }) {
   if (!db) throw new TypeError("db is required");
@@ -22,8 +23,12 @@ function createGroupTreasuryAuthorizationCapability({ db }) {
       const slot = hydrateSlot(slotSnapshot);
       if (!slot || slot.groupId !== groupId || slot.accountId !== accountId || slot.capabilityId !== CAPABILITY_ID) return Object.freeze({ status: "NOT_AUTHORIZED" });
       const grant = hydrateGrant(await unitOfWork.get(db.collection("groupCapabilityGrants").doc(slot.currentGrantId)));
+      const consolidatedSubject = demoConsolidatedReadsEnabled() && grant
+        ? await identity.assertPersonInIdentity({ unitOfWork, accountId, personId: grant.personId })
+        : null;
       if (!grant || grant.state !== "ACTIVE" || grant.groupId !== groupId || grant.accountId !== accountId
-        || grant.personId !== own.personId || grant.membershipId !== slot.membershipId
+        || (consolidatedSubject ? !consolidatedSubject.allowed : grant.personId !== own.personId)
+        || grant.membershipId !== slot.membershipId
         || grant.validityAnchor !== slot.validityAnchor || grant.ownershipRevisionAtGrant !== slot.ownershipRevision
         || grant.ownerIdAtGrant !== group.ownerId || grant.ownershipRevisionAtGrant !== group.ownershipRevision) {
         return Object.freeze({ status: "NOT_AUTHORIZED" });

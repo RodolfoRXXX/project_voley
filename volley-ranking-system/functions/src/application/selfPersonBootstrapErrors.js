@@ -18,6 +18,9 @@ class InvalidPersonDataError extends SelfPersonBootstrapError {
 class AccountNotInitializedError extends SelfPersonBootstrapError {
   constructor() { super("failed-precondition", "ACCOUNT_NOT_INITIALIZED", "Account has not been initialized"); }
 }
+class AccountEmailRequiredError extends SelfPersonBootstrapError {
+  constructor() { super("failed-precondition", "ACCOUNT_EMAIL_REQUIRED", "Account primary email is required"); }
+}
 class PersonLinkInconsistentError extends SelfPersonBootstrapError {
   constructor(options = {}) { super("failed-precondition", "PERSON_LINK_INCONSISTENT", "Person link is inconsistent", options); }
 }
@@ -32,6 +35,7 @@ class PersonPersistenceError extends SelfPersonBootstrapError {
 }
 
 module.exports = {
+  AccountEmailRequiredError,
   AccountNotInitializedError,
   AuthenticationRequiredError,
   ConcurrentModificationError,

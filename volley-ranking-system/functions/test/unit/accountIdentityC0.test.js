@@ -34,6 +34,16 @@ test("clasifica fallback legacy, espejo exacto y divergencias sin repararlas", (
   assert.equal(classifyAccountIdentity({ accountId: "account-1", legacyPersonId: null, accountIdentity: null, assignment: null }), "MISSING");
 });
 
+test("el reader singular acepta READY y una transiciÃ³n MERGING correlacionada sin relajar divergencias", () => {
+  const assignment = { ...documents.assignment, source: "PROFILE_MERGE" };
+  const ready = { ...documents.accountIdentity, state: "READY", identityRevision: 3 };
+  const merging = { ...ready, state: "MERGING", identityRevision: 2, activeMergeId: "merge-1" };
+  assert.equal(classifyAccountIdentity({ accountId: "account-1", legacyPersonId: "person-1", accountIdentity: ready, assignment }), "READY");
+  assert.equal(classifyAccountIdentity({ accountId: "account-1", legacyPersonId: "person-1", accountIdentity: merging, assignment }), "MERGING");
+  assert.equal(classifyAccountIdentity({ accountId: "account-1", legacyPersonId: "person-1", accountIdentity: { ...merging, activeMergeId: "" }, assignment }), "INCOMPATIBLE");
+  assert.equal(classifyAccountIdentity({ accountId: "account-1", legacyPersonId: "person-1", accountIdentity: { ...ready, unexpected: true }, assignment }), "INCOMPATIBLE");
+});
+
 test("inspección y apply reanudable quedan restringidos a emulador demo aislado", () => {
   const previousHost = process.env.FIRESTORE_EMULATOR_HOST;
   const previousProject = process.env.GCLOUD_PROJECT;

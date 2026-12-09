@@ -28,13 +28,20 @@ const functions = getFunctions(app);
 
 const useEmulator = process.env.NEXT_PUBLIC_USE_EMULATOR === "true";
 const emulatorHost = process.env.NEXT_PUBLIC_FIREBASE_EMULATOR_HOST?.trim() || "localhost";
+const emulatorPort = (value: string | undefined, fallback: number) => {
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed > 0 && parsed <= 65535 ? parsed : fallback;
+};
+const authEmulatorPort = emulatorPort(process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_PORT, 9099);
+const firestoreEmulatorPort = emulatorPort(process.env.NEXT_PUBLIC_FIRESTORE_EMULATOR_PORT, 8080);
+const functionsEmulatorPort = emulatorPort(process.env.NEXT_PUBLIC_FUNCTIONS_EMULATOR_PORT, 5001);
 
 if (useEmulator && typeof window !== "undefined") {
   console.log("🔥 Conectando a emuladores...");
 
-  connectAuthEmulator(auth, `http://${emulatorHost}:9099`);
-  connectFirestoreEmulator(db, emulatorHost, 8080);
-  connectFunctionsEmulator(functions, emulatorHost, 5001);
+  connectAuthEmulator(auth, `http://${emulatorHost}:${authEmulatorPort}`);
+  connectFirestoreEmulator(db, emulatorHost, firestoreEmulatorPort);
+  connectFunctionsEmulator(functions, emulatorHost, functionsEmulatorPort);
 }
 
 //console.log("USE_EMULATOR =", process.env.NEXT_PUBLIC_USE_EMULATOR);

@@ -91,15 +91,16 @@ function toOwnerActiveGroupMemberItem(membership, person, isOwner, administrativ
   });
 }
 
-function toOwnGroupMembershipHistoryItem({ membership, group, season, validityPeriodCount, visibleStartedAt, visibleEndedAt }) {
+function toOwnGroupMembershipHistoryItem({ membership, group, season, validityPeriodCount, visibleStartedAt, visibleEndedAt, finalizationReason = null }) {
   const item = {
     rowKey: crypto.createHash("sha256").update(`E2-19:row:v1\0${membership.membershipId}`, "utf8").digest("base64url"),
-    group: Object.freeze({ id: group.groupId, nombre: group.nombre }),
+    group: Object.freeze({ id: group.groupId, nombre: group.nombre, estado: group.estado }),
     season: Object.freeze({ id: season.seasonId, nombre: season.nombre }),
     status: "HISTORICAL",
     joinedAt: visibleStartedAt.toDate().toISOString(),
     validityPeriodCount,
     continuity: [4, 6].includes(membership.schemaVersion) ? "RENEWAL" : "INITIAL",
+    ...(finalizationReason === "PROFILE_MERGE" ? { finalizationReason } : {}),
   };
   item.leftAt = visibleEndedAt.toDate().toISOString();
   return Object.freeze(item);

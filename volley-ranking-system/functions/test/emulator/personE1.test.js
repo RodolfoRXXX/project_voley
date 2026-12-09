@@ -18,7 +18,7 @@ async function signUp(host, email) {
   });
   const body = await json(response);
   assert.equal(response.status, 200, JSON.stringify(body));
-  return { uid: body.localId, idToken: body.idToken };
+  return { uid: body.localId, idToken: body.idToken, email };
 }
 
 async function callFunction(host, projectId, name, data, idToken) {
@@ -67,7 +67,7 @@ test("E1-02 crea Persona propia y vincula Usuario de forma atómica", async (t) 
     await t.test("sin cuenta falla cerrado y no deja Persona huérfana", async () => {
       const before = (await db.collection("personas").get()).size;
       const result = await callFunction(functionsHost, projectId, "ensureMyPerson", {
-        firstName: "Sin", lastName: "Cuenta", contactEmail: "sin@example.invalid",
+        firstName: "Sin", lastName: "Cuenta",
       }, noAccountActor.idToken);
       assert.equal(result.body?.error?.status, "FAILED_PRECONDITION");
       assert.equal(reason(result), "ACCOUNT_NOT_INITIALIZED");
@@ -79,10 +79,15 @@ test("E1-02 crea Persona propia y vincula Usuario de forma atómica", async (t) 
       const manipulated = await callFunction(functionsHost, projectId, "ensureMyPerson", {
         firstName: "Ana", lastName: "Díaz", contactEmail: "ana@example.invalid", userId: actor.uid,
       }, actor.idToken);
+      const manipulatedEmail = await callFunction(functionsHost, projectId, "ensureMyPerson", {
+        firstName: "Ana", lastName: "Díaz", contactEmail: "suplantado@example.invalid",
+      }, actor.idToken);
       assert.equal(visitor.body?.error?.status, "UNAUTHENTICATED");
       assert.equal(reason(visitor), "AUTHENTICATION_REQUIRED");
       assert.equal(manipulated.body?.error?.status, "INVALID_ARGUMENT");
       assert.equal(reason(manipulated), "INVALID_PERSON_DATA");
+      assert.equal(manipulatedEmail.body?.error?.status, "INVALID_ARGUMENT");
+      assert.equal(reason(manipulatedEmail), "INVALID_PERSON_DATA");
     });
 
     for (const current of [actor, concurrentActor, samePayloadActor]) {
@@ -92,13 +97,13 @@ test("E1-02 crea Persona propia y vincula Usuario de forma atómica", async (t) 
 
     await t.test("get devuelve null antes del vínculo", async () => {
       const result = await callFunction(functionsHost, projectId, "getMyPerson", {}, actor.idToken);
-      assert.deepEqual(result.body?.result, { person: null });
+      assert.deepEqual(result.body?.result, { person: null, accountEmail: actor.email });
     });
 
     let actorPersonId;
     await t.test("alta recorta bordes, preserva casing y persiste esquema exacto", async () => {
       const result = await callFunction(functionsHost, projectId, "ensureMyPerson", {
-        firstName: "  MaRía ", lastName: " Pérez  ", contactEmail: " Contacto@Example.INVALID ",
+        firstName: "  MaRía ", lastName: " Pérez  ",
       }, actor.idToken);
       assert.equal(result.status, 200, JSON.stringify(result.body));
       assert.equal(result.body.result.outcome, "created");
@@ -106,7 +111,7 @@ test("E1-02 crea Persona propia y vincula Usuario de forma atómica", async (t) 
         personId: result.body.result.person.personId,
         firstName: "MaRía",
         lastName: "Pérez",
-        contactEmail: "Contacto@Example.INVALID",
+        contactEmail: actor.email,
       });
       actorPersonId = result.body.result.person.personId;
       assert.ok(actorPersonId && !actorPersonId.includes(actor.uid));
@@ -117,29 +122,32 @@ test("E1-02 crea Persona propia y vincula Usuario de forma atómica", async (t) 
       assert.deepEqual(Object.keys(person).sort(), ["apellido", "createdAt", "emailContacto", "nombre"]);
       assert.equal(person.nombre, "MaRía");
       assert.equal(person.apellido, "Pérez");
-      assert.equal(person.emailContacto, "Contacto@Example.INVALID");
+      assert.equal(person.emailContacto, actor.email);
       assert.ok(person.createdAt);
     });
 
     await t.test("reintento no sobrescribe datos y get devuelve el mismo DTO", async () => {
+      await auth.updateUser(actor.uid, { email: "e1-02-person-cambiado@example.invalid" });
       const retry = await callFunction(functionsHost, projectId, "ensureMyPerson", {
-        firstName: "Otro", lastName: "Nombre", contactEmail: "otro@example.invalid",
+        firstName: "Otro", lastName: "Nombre",
       }, actor.idToken);
       const get = await callFunction(functionsHost, projectId, "getMyPerson", {}, actor.idToken);
       assert.equal(retry.body?.result?.outcome, "existing");
       assert.deepEqual(retry.body.result.person, get.body.result.person);
       assert.equal(get.body.result.person.personId, actorPersonId);
       assert.equal(get.body.result.person.firstName, "MaRía");
+      assert.equal(get.body.result.person.contactEmail, actor.email);
+      assert.equal(get.body.result.accountEmail, null);
     });
 
     await t.test("dos altas concurrentes convergen sin Persona huérfana", async () => {
       const before = (await db.collection("personas").get()).size;
       const [first, second] = await Promise.all([
         callFunction(functionsHost, projectId, "ensureMyPerson", {
-          firstName: "Primera", lastName: "Solicitud", contactEmail: "first@example.invalid",
+          firstName: "Primera", lastName: "Solicitud",
         }, concurrentActor.idToken),
         callFunction(functionsHost, projectId, "ensureMyPerson", {
-          firstName: "Segunda", lastName: "Solicitud", contactEmail: "second@example.invalid",
+          firstName: "Segunda", lastName: "Solicitud",
         }, concurrentActor.idToken),
       ]);
       assert.equal(first.status, 200, JSON.stringify(first.body));
@@ -151,7 +159,7 @@ test("E1-02 crea Persona propia y vincula Usuario de forma atómica", async (t) 
 
     await t.test("dos altas concurrentes iguales convergen y el email no impone unicidad", async () => {
       const before = (await db.collection("personas").get()).size;
-      const payload = { firstName: "Misma", lastName: "Solicitud", contactEmail: "Contacto@Example.INVALID" };
+      const payload = { firstName: "Misma", lastName: "Solicitud" };
       const [first, second] = await Promise.all([
         callFunction(functionsHost, projectId, "ensureMyPerson", payload, samePayloadActor.idToken),
         callFunction(functionsHost, projectId, "ensureMyPerson", payload, samePayloadActor.idToken),

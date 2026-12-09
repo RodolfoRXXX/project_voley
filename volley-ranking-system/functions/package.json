@@ -19,6 +19,12 @@
     "iux-11b:backfill:inspect": "node src/scripts/backfillAdministrativePersonLinkCandidates.js",
     "iux-11b:backfill:emulator": "node src/scripts/backfillAdministrativePersonLinkCandidates.js --apply",
     "iux-11b:uat:seed": "node src/scripts/seedIux11bUat.js",
+    "iux-11c3:demo:seed": "node src/scripts/seedIux11c3Demo.js",
+    "iux-11c3:clean-demo:seed": "node src/scripts/seedIux11c3CleanDemo.js",
+    "iux-11c3:clean-demo:validate": "node src/scripts/validateIux11c3CleanDemo.js",
+    "iux-11c3:review-demo:seed": "node src/scripts/seedIux11c3CleanDemo.js",
+    "iux-11c3:review-demo:validate": "node src/scripts/validateIux11c3CleanDemo.js",
+    "iux-11c3:adjustments-demo:seed": "node src/scripts/seedIux11c3AdjustmentsDemo.js",
     "iux-11c0:inspect:emulator": "node src/scripts/inspectAccountIdentityMaterialization.js",
     "iux-11c0:apply:emulator": "node src/scripts/inspectAccountIdentityMaterialization.js --apply"
   },

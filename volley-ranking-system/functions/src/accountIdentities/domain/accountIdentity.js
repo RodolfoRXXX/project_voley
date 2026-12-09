@@ -62,6 +62,24 @@ function isExactAssignment(value, accountId, personId) {
     && Boolean(value?.assignedAt);
 }
 
+function isCompatiblePluralIdentity(value, accountId, personId) {
+  if (!value || value.accountId !== accountId || value.primaryPersonId !== personId
+    || !["READY", "MERGING"].includes(value.state)
+    || !Number.isSafeInteger(value.identityRevision) || value.identityRevision < 2
+    || value.schemaVersion !== SCHEMA_VERSION || !value.createdAt || !value.updatedAt) return false;
+  const keys = Object.keys(value).sort().join(",");
+  return value.state === "READY"
+    ? keys === "accountId,createdAt,identityRevision,primaryPersonId,schemaVersion,state,updatedAt"
+    : nonEmptyString(value.activeMergeId)
+      && keys === "accountId,activeMergeId,createdAt,identityRevision,primaryPersonId,schemaVersion,state,updatedAt";
+}
+
+function isCompatiblePluralPrimaryAssignment(value, accountId, personId) {
+  if (!value || value.personId !== personId || value.accountId !== accountId || value.state !== ASSIGNMENT_STATE
+    || !nonEmptyString(value.source) || !value.assignedAt || value.schemaVersion !== SCHEMA_VERSION) return false;
+  return Object.keys(value).sort().join(",") === "accountId,assignedAt,personId,schemaVersion,source,state";
+}
+
 function classifyAccountIdentity({ accountId, legacyPersonId, accountIdentity, assignment }) {
   const hasLegacyPerson = nonEmptyString(legacyPersonId);
   const hasIdentity = accountIdentity !== null;
@@ -72,10 +90,12 @@ function classifyAccountIdentity({ accountId, legacyPersonId, accountIdentity, a
   }
   if (!hasIdentity && !hasAssignment) return "LEGACY_SINGLE";
   if (!hasIdentity || !hasAssignment) return "INCOMPATIBLE";
-  return isExactAccountIdentity(accountIdentity, accountId, legacyPersonId)
+  if (isExactAccountIdentity(accountIdentity, accountId, legacyPersonId)
       && isExactAssignment(assignment, accountId, legacyPersonId)
-    ? "MIRRORED_SINGLE"
-    : "INCOMPATIBLE";
+  ) return "MIRRORED_SINGLE";
+  if (isCompatiblePluralIdentity(accountIdentity, accountId, legacyPersonId)
+    && isCompatiblePluralPrimaryAssignment(assignment, accountId, legacyPersonId)) return accountIdentity.state;
+  return "INCOMPATIBLE";
 }
 
 module.exports = {

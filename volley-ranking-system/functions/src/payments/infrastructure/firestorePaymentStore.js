@@ -10,6 +10,7 @@ const { createGroupTreasuryAuthorizationCapability } = require("../../treasury/p
 const { createSubjectPaymentApplicationsCapability } = require("../../paymentDeliveries/public/subjectPaymentApplicationsCapability");
 const { createSubjectPendingNoticeEvidenceCapability } = require("../../paymentDeliveries/public/subjectPendingNoticeEvidenceCapability");
 const { createIdentitySubjectAuthorization } = require("../../accountIdentities/application/identitySubjectAuthorization");
+const { assignedPersonIds, enabled: demoConsolidatedReadsEnabled } = require("../../accountIdentities/application/demoConsolidatedReads");
 const {
   conceptDto, exact, hash, hydrateConcept, hydrateOccurrence, iso, monthBounds, opaqueId, paymentDto,
   normalizeConceptName, normalizeExceptionReason, normalizePrincipalCorrectionExplanation, requireAmount, requireDueDate, requireId, requireKind, requirePrincipalCorrectionReason, requireVersion, stable,
@@ -363,14 +364,14 @@ function createFirestorePaymentStore({ db, now = () => Timestamp.now(), testHook
   async function listPayments(userId, input, own) {
     try { return await db.runTransaction(async (transaction) => {
       let field; let value; let group = null;
-      if (own) { const user = await account(transaction, userId, true); try { await identityAuthorization.compareSubject({ unitOfWork: transaction, accountId: userId, personId: user.personaId, operation: "PAYMENT_LIST_OWN_SUBJECT" }); } catch { /* shadow evaluation cannot alter the effective legacy response */ } field = "personId"; value = user.personaId; }
+      if (own) { const user = await account(transaction, userId, true); try { await identityAuthorization.compareSubject({ unitOfWork: transaction, accountId: userId, personId: user.personaId, operation: "PAYMENT_LIST_OWN_SUBJECT" }); } catch { /* shadow evaluation cannot alter the effective legacy response */ } field = "personId"; value = demoConsolidatedReadsEnabled() ? await assignedPersonIds({ identityAuthorization, unitOfWork: transaction, accountId: userId }) : user.personaId; }
       else { group = await economicGroup(transaction, userId, input.groupId); field = "groupId"; value = input.groupId; }
       const status = input.status || (input.economicStates ? "OPEN" : null);
       const scope = { contract: own ? "my-obligations" : "group-obligations", userId, ...(group ? { groupId: group.groupId } : { personId: value }), status, economicStates: input.economicStates || null, pageSize: input.pageSize }; const anchor = readCursor(input.cursor, scope);
-      let query = payments.where(field, "==", value);
+      let query = payments.where(field, Array.isArray(value) && value.length > 1 ? "in" : "==", Array.isArray(value) ? (value.length > 1 ? value : value[0]) : value);
       if (status === "VOIDED") query = query.where("estado", "==", "VOIDED").orderBy("voidedAt", "desc").orderBy("__name__", "desc");
       else { if (status === "OPEN" || input.economicStates) query = query.where("estado", "in", ["PENDING", "PARTIAL"]); else if (status === "SETTLED") query = query.where("estado", "==", "SETTLED"); query = query.orderBy("dueDate", "desc").orderBy("__name__", "desc"); }
-      if (anchor) { const doc = await transaction.get(payments.doc(anchor.id)); const anchorValue = status === "VOIDED" ? iso(doc.data()?.voidedAt) : doc.data()?.dueDate; if (!doc.exists || doc.data()?.[field] !== value || anchorValue !== anchor.value || (status === "VOIDED" ? doc.data()?.estado !== "VOIDED" : status === "OPEN" ? !["PENDING", "PARTIAL"].includes(doc.data()?.estado) : status === "SETTLED" && doc.data()?.estado !== "SETTLED")) throw new PaymentConcurrentModificationError(); query = query.startAfter(status === "VOIDED" ? doc.data().voidedAt : anchor.value, anchor.id); }
+      if (anchor) { const doc = await transaction.get(payments.doc(anchor.id)); const anchorValue = status === "VOIDED" ? iso(doc.data()?.voidedAt) : doc.data()?.dueDate; if (!doc.exists || (Array.isArray(value) ? !value.includes(doc.data()?.[field]) : doc.data()?.[field] !== value) || anchorValue !== anchor.value || (status === "VOIDED" ? doc.data()?.estado !== "VOIDED" : status === "OPEN" ? !["PENDING", "PARTIAL"].includes(doc.data()?.estado) : status === "SETTLED" && doc.data()?.estado !== "SETTLED")) throw new PaymentConcurrentModificationError(); query = query.startAfter(status === "VOIDED" ? doc.data().voidedAt : anchor.value, anchor.id); }
       const snapshot = await transaction.get(query.limit(input.pageSize + 1)); const docs = snapshot.docs.slice(0, input.pageSize); const items = [];
       for (const doc of docs) {
         const payment = persistedPayment(doc); const person = own ? undefined : await personPresentation.get(transaction, payment.personId);
@@ -392,7 +393,9 @@ function createFirestorePaymentStore({ db, now = () => Timestamp.now(), testHook
       const user = await account(transaction, userId, true);
       const membershipSnapshot = await transaction.get(db.collection("memberships").doc(input.membershipId)); const membership = membershipSnapshot.data();
       if (membershipSnapshot.exists && typeof membership?.personId === "string") { try { await identityAuthorization.compareSubject({ unitOfWork: transaction, accountId: userId, personId: membership.personId, operation: "PAYMENT_MEMBERSHIP_SUBJECT" }); } catch { /* shadow evaluation cannot alter the effective legacy response */ } }
-      if (!membershipSnapshot.exists || membership?.estado !== "activa" || membership.personId !== user.personaId || membership.groupId !== input.groupId || typeof membership.seasonId !== "string") throw new PaymentNotAccessibleError();
+      const identityAllowed = demoConsolidatedReadsEnabled() && membershipSnapshot.exists
+        ? (await identityAuthorization.assertPersonInIdentity({ unitOfWork: transaction, accountId: userId, personId: membership.personId })).allowed : false;
+      if (!membershipSnapshot.exists || membership?.estado !== "activa" || (!identityAllowed && membership.personId !== user.personaId) || membership.groupId !== input.groupId || typeof membership.seasonId !== "string") throw new PaymentNotAccessibleError();
       const [groupSnapshot, seasonSnapshot] = await Promise.all([
         transaction.get(db.collection("groups").doc(input.groupId)),
         transaction.get(db.collection("seasons").doc(membership.seasonId)),
@@ -411,7 +414,7 @@ function createFirestorePaymentStore({ db, now = () => Timestamp.now(), testHook
       const snapshot = await transaction.get(query.limit(input.pageSize + 1)); const docs = snapshot.docs.slice(0, input.pageSize); const items = [];
       for (const doc of docs) {
         const payment = persistedPayment(doc);
-        if (!payment || payment.membershipId !== input.membershipId || payment.personId !== user.personaId || payment.groupId !== input.groupId || payment.seasonId !== membership.seasonId || !["PENDING", "PARTIAL"].includes(payment.economicState) || payment.balanceMinor <= 0) throw new PaymentIncompatibleStateError();
+        if (!payment || payment.membershipId !== input.membershipId || payment.personId !== membership.personId || payment.groupId !== input.groupId || payment.seasonId !== membership.seasonId || !["PENDING", "PARTIAL"].includes(payment.economicState) || payment.balanceMinor <= 0) throw new PaymentIncompatibleStateError();
         items.push(paymentDto(payment, { owner: false, groupName: groupData.nombre }));
       }
       const pendingNoticeEvidence = await subjectPendingNotices.find({ unitOfWork: transaction, personId: user.personaId, groupId: input.groupId,
@@ -669,7 +672,9 @@ function createFirestorePaymentStore({ db, now = () => Timestamp.now(), testHook
     try { return await db.runTransaction(async (transaction) => {
       const user = await account(transaction, userId, true); const payment = persistedPayment(await transaction.get(payments.doc(input.paymentId)));
       if (payment) { try { await identityAuthorization.compareSubject({ unitOfWork: transaction, accountId: userId, personId: payment.personId, operation: "PAYMENT_DETAIL_SUBJECT" }); } catch { /* shadow evaluation cannot alter the effective legacy response */ } }
-      if (!payment || payment.personId !== user.personaId) throw new PaymentNotAccessibleError();
+      const identityAllowed = payment && demoConsolidatedReadsEnabled()
+        ? (await identityAuthorization.assertPersonInIdentity({ unitOfWork: transaction, accountId: userId, personId: payment.personId })).allowed : false;
+      if (!payment || (!identityAllowed && payment.personId !== user.personaId)) throw new PaymentNotAccessibleError();
       const membership = await transaction.get(db.collection("memberships").doc(payment.membershipId)); const data = membership.data();
       if (!membership.exists || data?.personId !== payment.personId || data.groupId !== payment.groupId || data.seasonId !== payment.seasonId || !["activa", "finalizada"].includes(data.estado)) throw new PaymentNotAccessibleError();
       const presentedGroup = await groupPresentation.get({ unitOfWork: transaction, groupId: payment.groupId }); if (presentedGroup.status !== "AVAILABLE") throw new PaymentIncompatibleStateError();
@@ -677,7 +682,7 @@ function createFirestorePaymentStore({ db, now = () => Timestamp.now(), testHook
       const { overdue, createdAt, ...dto } = paymentDto(payment, { owner: false, groupName: presentedGroup.name });
       const corrections = await correctionPage(transaction, userId, payment, { pageSize: 20 }, "SUBJECT");
       const waivers = await waiverHistoryPage(transaction, userId, payment, { pageSize: 20 }, "SUBJECT");
-      const applications = await subjectApplications.list({ unitOfWork: transaction, accountId: userId, personId: user.personaId, payment, pageSize: 20 });
+      const applications = await subjectApplications.list({ unitOfWork: transaction, accountId: userId, personId: payment.personId, payment, pageSize: 20 });
       return Object.freeze({ ...dto, context: { groupName: presentedGroup.name, seasonName: season.data().nombre }, applications: applications.items, ...(applications.nextCursor ? { applicationNextCursor: applications.nextCursor } : {}), principalCorrections: corrections.items, ...(corrections.nextCursor ? { correctionNextCursor: corrections.nextCursor } : {}), waiverHistory: waivers.items, waiverHistoryRevision: payment.waiverHistoryRevision || 0, ...(waivers.nextCursor ? { waiverNextCursor: waivers.nextCursor } : {}) });
     }); } catch (error) { throw map(error); }
   }

@@ -9,6 +9,7 @@ import { getMyPaymentReceipt, listMyPaymentReceipts } from "@/services/administr
 import { listMyGroupMembershipHistory } from "@/services/membershipsService";
 import type { MyPaymentObligationDetail, Obligation } from "@/types/Payment";
 import type { PaymentReceipt } from "@/types/AdministrativeReceipt";
+import { PersonRequiredNotice } from "@/components/person/PersonRequiredNotice";
 
 type Draft = { mode: "FULL" | "PARTIAL"; amount: string };
 type Context = Pick<Obligation, "groupId" | "seasonId" | "membershipId">;
@@ -96,7 +97,7 @@ export function MyObligationsView() {
   async function submit(fixed?: Record<string, unknown>) { if (busy.current || (!fixed && !valid) || !context) return; const input = fixed ?? { membershipId: context.membershipId, declaredPaidOn, lines: chosen.map(({ item, draft }) => ({ paymentId: item.paymentId, selectionMode: draft.mode, requestedAmountMinor: lineAmount(item, draft), expectedBalanceMinor: item.balanceMinor, expectedEconomicRevision: item.economicRevision })), idempotencyKey: newDeliveryKey() }; busy.current = true; setError(""); setNotice("Enviando una única entrega…"); try { const result = await reportOwnPaymentDelivery(input); setNotice(result.outcome === "EXISTING" ? "Recuperamos la entrega informada sin recalcular importes." : "Entrega informada. Quedó pendiente y no reduce ni reserva saldos."); setRecoveryInput(null); setSelected({}); setContext(null); setShowSummary(false); await load(false); } catch (cause) { const reason = deliveryErrorReason(cause); setError(deliveryErrorMessage(reason)); setNotice(""); if (reason === "PENDING_RECOVERY") setRecoveryInput(input); if (reason === "DELIVERY_DRAFT_STALE") { setRecoveryInput(null); setShowSummary(false); setSelected({}); setContext(null); await load(false); } queueMicrotask(() => feedback.current?.focus()); } finally { busy.current = false; } }
 
   if (personStatus === "idle" || personStatus === "loading") return <p role="status">Verificando tu Persona…</p>;
-  if (personStatus === "empty") return <section className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-950"><p>Necesitás crear o vincular tu Persona para consultar tus obligaciones.</p><Link className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-amber-500 px-4 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2" href="/profile/person">Ir a mi Persona</Link></section>;
+  if (personStatus === "empty") return <PersonRequiredNotice message="Necesitás completar tu ficha personal para consultar tus obligaciones." />;
   if (personStatus !== "ready" || !person) return <section role="alert" className="rounded-xl border border-red-300 bg-red-50 p-5 text-red-900"><p>{personError ?? "No pudimos verificar la vinculación de tu Persona."}</p><Link className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-red-400 px-4 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2" href="/profile/person">Revisar mi Persona</Link></section>;
 
   return <div className="space-y-6"><div ref={feedback} tabIndex={-1} aria-live="polite">{notice ? <p className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p> : null}{error ? <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{error}</p> : null}</div>

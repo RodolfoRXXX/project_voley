@@ -16,19 +16,22 @@ function requireIdentity(identity) {
   return identity.userId;
 }
 
-function createSelfPersonBootstrapService({ unitOfWork, selfPersonReader }) {
-  if (!unitOfWork || !selfPersonReader) throw new TypeError("person dependencies are required");
+function createSelfPersonBootstrapService({ unitOfWork, selfPersonReader, accountEmailReader }) {
+  if (!unitOfWork || !selfPersonReader || !accountEmailReader) throw new TypeError("person dependencies are required");
 
   return {
     async ensureMyPerson(identity, input) {
       const userId = requireIdentity(identity);
       let person;
       try {
+        const existing = await selfPersonReader.getByUserId(userId);
+        if (existing) return { outcome: "existing", person: toMyPersonDto(existing) };
+        const accountEmail = await accountEmailReader.getRequiredPrimaryEmail(userId);
         person = buildPerson({
           personId: unitOfWork.newPersonId(),
           firstName: input?.firstName,
           lastName: input?.lastName,
-          contactEmail: input?.contactEmail,
+          contactEmail: accountEmail,
         });
       } catch (error) {
         if (error instanceof InvalidPersonStateError) {
@@ -50,7 +53,8 @@ function createSelfPersonBootstrapService({ unitOfWork, selfPersonReader }) {
       const userId = requireIdentity(identity);
       try {
         const person = await selfPersonReader.getByUserId(userId);
-        return { person: person ? toMyPersonDto(person) : null };
+        const accountEmail = person ? null : await accountEmailReader.getPrimaryEmail(userId);
+        return { person: person ? toMyPersonDto(person) : null, accountEmail };
       } catch (error) {
         if (error instanceof SelfPersonBootstrapError) throw error;
         throw new PersonPersistenceError({ cause: error });

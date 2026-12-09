@@ -2,12 +2,12 @@
 
 ## Estado de la ficha
 
-- **Estado general:** `IUX-11A/A.1 E IUX-11B CERRADOS CON UAT FUNCIONAL APROBADA; IUX-11C0–C2 CERRADOS TÉCNICAMENTE COMO PREPARACIÓN INTERNA; IUX-11C3/C4 PENDIENTES CON AUTORIZACIÓN SEPARADA; FUSIÓN NO ENTREGADA; CORREO EXTERNO Y DIRECTORIO AMPLIADO FUERA DE ALCANCE`.
-- **Fecha:** 30 de noviembre de 2026.
-- **Base:** `dev@39511029d5d947dda048e4f57024a2aba73eca72`, idéntica a `origin/dev` después de `fetch origin --prune` el 30 de noviembre de 2026.
+- **Estado general:** `IUX-11A/A.1, IUX-11B E IUX-11C3 CERRADOS LOCALMENTE CON UAT FUNCIONAL HUMANA APROBADA; IUX-11C0–C2 CERRADOS TÉCNICAMENTE; C4 Y HABILITACIÓN PRODUCTIVA PENDIENTES; REVERSIÓN DE FUSIONES FUERA DE ALCANCE`.
+- **Fecha:** 9 de diciembre de 2026.
+- **Base de C3:** `dev@550af7cb63c3a8ce842a5ec7094e1eaa4468def1`, con C0–C2 integrados; rama local `feat/iux-11c3-preview-confirmacion-fusion`.
 - **Etapa:** interetapa IUX entre E3 y E4.
 - **Identificador:** `IUX-11`.
-- **Decisión documental:** `D5-083`, refinada por `D5-084` a `D5-088`; D5-088 adopta C-N1, C-F1, C-A1, C-C1, ausencia de aviso dedicado y preview de 24 horas; D5-089 registra C0, D5-090 C1 y D5-091 el cierre técnico de C2.
+- **Decisión documental:** `D5-083`, refinada por `D5-084` a `D5-088`; D5-089 registra C0, D5-090 C1, D5-091 C2 y D5-092 el cierre local/UAT de C3.
 - **Relevamiento:** `IUX-11-relevamiento-fichas-administrativas-vinculacion-fusion.md`.
 - **Addendum:** `docs/arquitectura/Documento-1-1.5-2-3-4-addendum-IUX-11-fichas-administrativas-vinculacion-fusion.md`.
 - **Cierres aprobados:** A/A.1, definición `5f01f61`, implementación/pruebas `6703034` y BUILD_ID `gdZvN1YTNPMteaRxngA6N`; B, implementación `35e33a6`, cierre `87ff812`, BUILD_ID funcional `FR-tYzB5t0m4TKc_fpDKo` y mantenimiento UAT integrado en `acc7b263`; C0, definición `fa79e6a`, implementación/pruebas `75f1219` e integración `31199b9`; C1, implementación/pruebas `4983f82bb6fefc6d88bb63ee9a744a75112d2bf0` e integración `3951102`; C2, implementación/pruebas `5494e6a0e6b666092db665d4d58188aaee0424fd`. Sin despliegue, población/reproyección remota, construcción remota de índices ni cambios de datos UAT para C2.
@@ -654,3 +654,58 @@ IUX-11A/A.1 e IUX-11B permanecen cerrados con UAT funcional aprobada. C0–C2 qu
 técnicamente como preparación interna; D5-091 registra C2 sin declarar entregada la fusión. C3/C4,
 IUX-11D y la ampliación Cuenta-sin-Persona permanecen fuera. No hubo población/reproyección, apply,
 backfill, construcción remota de índices, despliegue, habilitación ni cambios de datos UAT.
+
+## 12. Decisiones post-UAT de IUX-11C3
+
+La aprobación funcional previa se conserva limitada al recorrido realizado. Los ajustes siguientes
+quedan adoptados para C3 y requieren revisión humana propia:
+
+- **Mis grupos** no agrega un acceso al historial; la ruta canónica permanece en **Mi perfil →
+  Historial de grupos**.
+- Al crear la Persona propia, el correo se obtiene en backend desde el registro vigente de Firebase
+  Auth/Admin y se presenta de sólo lectura con “Usamos el correo de tu cuenta”. El payload no admite
+  correo. Su ausencia impide el alta antes de toda escritura. Un reintento sobre una Persona existente
+  devuelve sus datos sin reemplazar ni sincronizar `emailContacto`.
+- La edición de correo administrativo continúa exclusivamente bajo custodia autorizada y no cambia
+  la acreditación B: correo primario verificado de Cuenta contra correo vigente de ficha
+  administrativa.
+- **Por revisar** y **Pendientes de fusión** muestran un punto sólo ante presencia acreditada por el
+  backend, independiente de la página visible. **Descartadas** no lo muestra. Cobertura parcial o
+  error es desconocido, nunca ausencia. No se incorporan listeners ni consultas por tarjeta.
+- **Actualizar** reutiliza `RefreshButton` de Pendientes de Inicio y mantiene single-flight además de
+  su estado visual disabled/loading.
+- Una decisión `RECOGNIZED_PENDING_MERGE` puede pasar al rechazo estable Cuenta–Persona mientras la
+  custodia siga `UNLINKED` y no exista fusión iniciada o confirmada. La confirmación explica que no
+  elimina Persona, Membresías ni historia. El rechazo invalida transaccionalmente los manifests
+  `PREPARED`; confirmación y descarte compiten sobre la misma decisión/custodia/manifest.
+- `MERGE_IN_PROGRESS` no puede descartarse y ofrece retomar la operación existente. `MERGED` o una
+  fusión confirmada tampoco puede descartarse ni revertirse. C3 no incorpora reversión de fusiones.
+
+La presencia se informa como `PRESENT | ABSENT | UNKNOWN` con cobertura `COMPLETE | PARTIAL`. Un
+punto sólo corresponde a `PRESENT`; `UNKNOWN` conserva una descripción accesible de que la presencia
+no pudo comprobarse. El descarte exige cobertura completa de los manifests de la Cuenta y falla
+cerrado si no puede revalidarlos todos.
+
+## 13. Cierre local y UAT de IUX-11C3
+
+El usuario aprobó primero el recorrido funcional de fusión y, el 9 de diciembre de 2026, confirmó
+también los correctivos post-UAT y los ajustes finales servidos con BUILD_ID
+`uylvdudP002rnfIuf-l8V`. Esa evidencia humana se mantiene separada de las pruebas automatizadas y
+cierra C3 localmente; no habilita producto ni sustituye C4.
+
+El incidente original ocurrió al elegir una principal distinta de la vigente y una Membresía
+sobreviviente independiente: la coordinación había adquirido efectos pero una lectura singular
+interpretó el estado transitorio recuperable como divergencia. Se preservó checkpoint y evidencia,
+se corrigió la lectura transitoria correlacionada y se recuperó la misma operación mediante el
+coordinador/receipt canónico, sin reenviar una fusión ni duplicar efectos. La candidatura pasó a
+reflejar el resultado autoritativo.
+
+Los correctivos incluyen consecuencias reactivas, historial con motivo **Fusión de fichas**, acceso
+histórico a Grupos archivados sin ampliar administración, recovery tras respuesta perdida, foco y
+pestañas accesibles, correo Auth/Admin en alta propia, presencia backend, descarte/reconsideración
+transaccional, avisos de Persona ausente y ajustes responsive. Los focales finales acreditan C3
+`6/6`, C2 `6/6`, C1 `2/2`, C0 `2/2` y B `1/1` en Emulator aislado.
+
+C4 conserva materialización/configuración/índices/housekeeping/canary/habilitación productiva y
+rollback operacional con autorización separada. El flag C3 permanece apagado por defecto fuera del
+demo. La reversión de fusiones confirmadas permanece fuera de alcance.

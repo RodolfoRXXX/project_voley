@@ -1,13 +1,13 @@
 import { httpsCallable } from "firebase/functions";
 
 import { functions } from "@/lib/firebase";
-import type { EnsureMyPersonInput, EnsureMyPersonResult, MyPerson } from "@/types/MyPerson";
+import type { EnsureMyPersonInput, EnsureMyPersonResult, MyPersonContext } from "@/types/MyPerson";
 
 const ensureMyPersonCallable = httpsCallable<EnsureMyPersonInput, EnsureMyPersonResult>(
   functions,
   "ensureMyPerson"
 );
-const getMyPersonCallable = httpsCallable<Record<string, never>, { person: MyPerson | null }>(
+const getMyPersonCallable = httpsCallable<Record<string, never>, MyPersonContext>(
   functions,
   "getMyPerson"
 );
@@ -17,9 +17,13 @@ export async function ensureMyPerson(input: EnsureMyPersonInput): Promise<Ensure
   return response.data;
 }
 
-export async function getMyPerson(): Promise<MyPerson | null> {
+export async function getMyPersonContext(): Promise<MyPersonContext> {
   const response = await getMyPersonCallable({});
-  return response.data.person;
+  return response.data;
+}
+
+export async function getMyPerson() {
+  return (await getMyPersonContext()).person;
 }
 
 export function getPersonErrorReason(error: unknown): string {
@@ -35,6 +39,8 @@ export function getPersonErrorMessage(error: unknown): string {
       return "Revisá los datos ingresados.";
     case "ACCOUNT_NOT_INITIALIZED":
       return "Tu cuenta todavía no está lista. Intentá nuevamente en unos instantes.";
+    case "ACCOUNT_EMAIL_REQUIRED":
+      return "Tu cuenta no tiene un correo disponible. Agregalo en tu acceso y volvé a intentar.";
     case "PERSON_LINK_INCONSISTENT":
       return "Detectamos un problema con la vinculación de tu ficha. Contactá a soporte.";
     case "CONCURRENT_MODIFICATION":

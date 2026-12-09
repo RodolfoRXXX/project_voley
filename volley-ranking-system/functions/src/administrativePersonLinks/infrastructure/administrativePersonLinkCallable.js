@@ -13,8 +13,12 @@ const codes = {
   FEATURE_DISABLED: "failed-precondition",
   IDEMPOTENCY_CONFLICT: "already-exists",
   INCOMPATIBLE_STATE: "failed-precondition",
+  COVERAGE_INCOMPLETE: "unavailable",
+  MERGE_ALREADY_CONFIRMED: "failed-precondition",
+  MERGE_IN_PROGRESS: "aborted",
   NOT_FOUND: "not-found",
   NOT_REJECTED: "failed-precondition",
+  NOT_REJECTABLE: "failed-precondition",
   RATE_LIMITED: "resource-exhausted",
 };
 

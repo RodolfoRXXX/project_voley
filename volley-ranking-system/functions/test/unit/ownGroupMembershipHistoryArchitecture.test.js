@@ -10,8 +10,9 @@ const read = (relative) => fs.readFileSync(path.join(root, relative), "utf8");
 
 test("E2-19 conserva consulta exacta, readOnly, un intento y cero writers/lineage", () => {
   const reader = read("volley-ranking-system/functions/src/memberships/infrastructure/firestoreOwnGroupMembershipHistoryReader.js");
-  for (const pattern of [/where\("personId", "==", personId\)/, /where\("estado", "==", "finalizada"\)/, /orderBy\("fechaEgreso", "desc"\)/, /FieldPath\.documentId\(\), "desc"/, /startAfter\(/, /limit\(pageSize \+ 1\)/, /\{ readOnly: true \}/, /metrics\.attempts !== 1/, /lineage: 0/]) assert.match(reader, pattern);
-  assert.doesNotMatch(reader, /previousMembershipId\)|activeMembershipGuards|membershipLifecycleGuards|receipts|intents|matches|tournaments/);
+  for (const pattern of [/subjects\.length === 1 \? "==" : "in"/, /subjects\.length === 1 \? subjects\[0\] : subjects/, /where\("estado", "==", "finalizada"\)/, /orderBy\("fechaEgreso", "desc"\)/, /FieldPath\.documentId\(\), "desc"/, /startAfter\(/, /limit\(pageSize \+ 1\)/, /\{ readOnly: true \}/, /metrics\.attempts !== 1/, /lineage: 0/]) assert.match(reader, pattern);
+  assert.match(reader, /collection\("identityMergeEffectReceipts"\)\.where\("targetId", "in", ids\)/);
+  assert.doesNotMatch(reader, /previousMembershipId\)|activeMembershipGuards|membershipLifecycleGuards|intents|matches|tournaments/);
   assert.doesNotMatch(reader, /transaction\.(create|set|update|delete)\(/);
 });
 

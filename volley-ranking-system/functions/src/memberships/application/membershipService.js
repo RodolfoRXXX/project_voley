@@ -26,7 +26,7 @@ function requireActor(identity) {
   return identity.userId.trim();
 }
 
-function createMembershipService({ selfAccountReader, selfPersonContext, ownedGroupContext, openSeasonContext, membershipRepository, activeMembershipGuard, lifecycleGuard, selfExitStore, administrativeFinalizationStore, membershipCargoStore, myMembershipReader, myCurrentGroupMembershipsReader, ownGroupMembershipHistoryReader, memberGroupContext, ownerActiveGroupMembersReader, activeRosterCounter, activeRosterSearchProjection }) {
+function createMembershipService({ selfAccountReader, selfPersonContext, ownedGroupContext, openSeasonContext, membershipRepository, activeMembershipGuard, lifecycleGuard, selfExitStore, administrativeFinalizationStore, membershipCargoStore, myMembershipReader, myCurrentGroupMembershipsReader, ownGroupMembershipHistoryReader, memberGroupContext, ownerActiveGroupMembersReader, activeRosterCounter, activeRosterSearchProjection, identitySubjectAuthorization = null }) {
   if (!selfAccountReader || !selfPersonContext || !ownedGroupContext || !openSeasonContext || !membershipRepository || !activeMembershipGuard || !myMembershipReader) {
     throw new TypeError("Membership service dependencies are required");
   }
@@ -218,6 +218,10 @@ function createMembershipService({ selfAccountReader, selfPersonContext, ownedGr
       const userId = requireActor(identity);
       await requireAccount(userId);
       const person = await requirePerson(userId);
+      const { assignedPersonIds } = require("../../accountIdentities/application/demoConsolidatedReads");
+      const identityPersonIds = identitySubjectAuthorization
+        ? await assignedPersonIds({ identityAuthorization: identitySubjectAuthorization, accountId: userId })
+        : null;
       if (!myCurrentGroupMembershipsReader || !memberGroupContext) {
         throw new MembershipDependencyUnavailableError();
       }
@@ -225,12 +229,13 @@ function createMembershipService({ selfAccountReader, selfPersonContext, ownedGr
       try {
         const page = await myCurrentGroupMembershipsReader.listPage({
           personId: person.personId,
+          ...(identityPersonIds ? { personIds: identityPersonIds } : {}),
           pageSize: input.pageSize,
           position,
         });
         const items = [];
         for (const candidate of page.candidates) {
-          await myCurrentGroupMembershipsReader.requireIntegrity({ personId: person.personId, candidate });
+          await myCurrentGroupMembershipsReader.requireIntegrity({ personId: candidate.personId, candidate });
           const group = await memberGroupContext.getGroup({ groupId: candidate.groupId, userId });
           const openSeason = await memberGroupContext.getOpenSeason({ groupId: candidate.groupId });
           if (!openSeason || openSeason.id !== candidate.seasonId) continue;
@@ -254,10 +259,14 @@ function createMembershipService({ selfAccountReader, selfPersonContext, ownedGr
       const person = await atStage(operation, "person", () => requirePerson(userId));
       if (!myCurrentGroupMembershipsReader || !memberGroupContext) throw new MembershipDependencyUnavailableError();
       try {
-        const membership = await atStage(operation, "membership", () => myCurrentGroupMembershipsReader.getCurrentForGroup({
-          personId: person.personId,
-          groupId: input.groupId,
-        }));
+        const { assignedPersonIds } = require("../../accountIdentities/application/demoConsolidatedReads");
+        const identityPersonIds = identitySubjectAuthorization
+          ? await assignedPersonIds({ identityAuthorization: identitySubjectAuthorization, accountId: userId })
+          : null;
+        const subjects = identityPersonIds || [person.personId];
+        const candidates = (await Promise.all(subjects.map((personId) => myCurrentGroupMembershipsReader.getCurrentForGroup({ personId, groupId: input.groupId })))).filter(Boolean);
+        if (candidates.length > 1) throw new MembershipIncompatibleStateError();
+        const membership = candidates[0] || null;
         if (!membership) throw new MembershipCurrentNotAccessibleError();
         const group = await atStage(operation, "group", () => memberGroupContext.getGroup({ groupId: input.groupId, userId }));
         const season = await atStage(operation, "season", () => memberGroupContext.getOpenSeason({ groupId: input.groupId }));
@@ -331,8 +340,13 @@ function createMembershipService({ selfAccountReader, selfPersonContext, ownedGr
       const userId = requireActor(identity);
       if (!ownGroupMembershipHistoryReader) throw new MembershipDependencyUnavailableError();
       try {
+        const { assignedPersonIds } = require("../../accountIdentities/application/demoConsolidatedReads");
+        const identityPersonIds = identitySubjectAuthorization
+          ? await assignedPersonIds({ identityAuthorization: identitySubjectAuthorization, accountId: userId })
+          : null;
         const page = await ownGroupMembershipHistoryReader.listPage({
           userId,
+          ...(identityPersonIds ? { identityPersonIds } : {}),
           pageSize: input.pageSize,
           cursor: input.cursor,
         });

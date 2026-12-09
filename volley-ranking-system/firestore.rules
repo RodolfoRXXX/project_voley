@@ -425,6 +425,10 @@ service cloud.firestore {
     match /personIdentityMergeLocks/{personId} { allow read, write: if false; }
     match /identityMergeEffectReceipts/{receiptId} { allow read, write: if false; }
     match /identityReprojectionOutbox/{eventId} { allow read, write: if false; }
+    match /personMergeManifests/{manifestId} { allow read, write: if false; }
+    match /personMergeManifests/{manifestId}/{document=**} { allow read, write: if false; }
+    match /personMergeConfirmations/{operationId} { allow read, write: if false; }
+    match /personMergeEvidence/{mergeId} { allow read, write: if false; }
 
     match /{document=**} {
       allow read, write: if false;

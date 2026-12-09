@@ -2,7 +2,7 @@
 
 **SPORTEXA**
 
-*Borrador consolidado - IUX-11C definido y C0 cerrado técnicamente en local - 27 de noviembre de 2026*
+*Borrador consolidado - IUX-11C3 cerrado localmente con UAT humana aprobada; C4 pendiente - 9 de diciembre de 2026*
 
 > Fuente Markdown operativa recuperada del PDF consolidado. Incorpora la ejecución posterior de las Etapas 0, 1 y 2. El PDF de FASE 2 permanece como antecedente histórico hasta una publicación documental posterior.
 
@@ -39,7 +39,7 @@ Estado operativo del plan:
 - `ETAPA 1 CERRADA`;
 - `ETAPA 2 CERRADA CON RIESGO RESIDUAL ACEPTADO`;
 - `ETAPA 3 ABIERTA — ALCANCE FUNCIONAL Y TÉCNICO LOCAL COMPLETO; E3-09 Y E3-10 CON HABILITACIÓN PRODUCTIVA PENDIENTE`;
-- `INTERETAPA IUX ENTRE E3 Y E4 — IUX-01, IUX-03, IUX-04 E IUX-05 CERRADOS TÉCNICAMENTE EN LOCAL; IUX-06A/B/C1/C2-P01/C2-P02/D INTEGRADOS EN DEV CON UAT COMPLEMENTARIA PENDIENTE EN A/B/C1; IUX-07, IUX-08 E IUX-09 CERRADOS E INTEGRADOS EN DEV CON UAT HUMANA APROBADA; IUX-10 Y SU AMPLIACIÓN D5-081 CERRADOS; IUX-11A/A.1 E IUX-11B CERRADOS CON UAT FUNCIONAL APROBADA, IUX-11C0–C2 CERRADOS TÉCNICAMENTE COMO PREPARACIÓN SIN SUPERFICIE Y C3/C4 PENDIENTES CON AUTORIZACIÓN SEPARADA SEGÚN D5-088–D5-091, SIN FUNCIONALIDAD DE FUSIÓN ENTREGADA; CORREO EXTERNO/DIRECTORIO AMPLIADO FUERA DE ALCANCE; IUX-02A/B INTEGRADOS EN LOCAL E IUX-02 SIN HABILITACIÓN PRODUCTIVA`;
+- `INTERETAPA IUX ENTRE E3 Y E4 — IUX-01, IUX-03, IUX-04 E IUX-05 CERRADOS TÉCNICAMENTE EN LOCAL; IUX-06A/B/C1/C2-P01/C2-P02/D INTEGRADOS EN DEV CON UAT COMPLEMENTARIA PENDIENTE EN A/B/C1; IUX-07, IUX-08 E IUX-09 CERRADOS E INTEGRADOS EN DEV CON UAT HUMANA APROBADA; IUX-10 CERRADO; IUX-11A/A.1, IUX-11B E IUX-11C3 CERRADOS LOCALMENTE CON UAT HUMANA APROBADA, C0–C2 CERRADOS TÉCNICAMENTE Y C4/HABILITACIÓN PRODUCTIVA PENDIENTES SEGÚN D5-088–D5-092; REVERSIÓN DE FUSIONES FUERA DE ALCANCE; CORREO EXTERNO/DIRECTORIO AMPLIADO FUERA DE ALCANCE; IUX-02A/B INTEGRADOS EN LOCAL E IUX-02 SIN HABILITACIÓN PRODUCTIVA`;
 - Etapas 4 a 9 conservadas a nivel de roadmap.
 
 El detalle de cada incremento permanece en su Ficha de Incremento Implementable, informe y cierre.
@@ -2854,6 +2854,7 @@ La paralelización no deberá utilizarse para ocultar dependencias todavía no r
 | D5-089 | Registra implementación, validación de apply y cierre técnico local de `IUX-11C0 — identidad compatible` | CERRADO TÉCNICAMENTE EN LOCAL; PREPARACIÓN INTERNA; SIN FUNCIONALIDAD DE FUSIÓN ENTREGADA | IUX / IUX-11C0 / Identidad / cierre local | Definición `fa79e6a`; implementación/pruebas `75f1219b30f95a5500e944c8141a4f090bbe3fde`. `accountIdentities` y `personIdentityAssignments` mantienen `MIRRORED_SINGLE` exacto de `users.personaId`; `ensureMyPerson` y adopción B hacen dual-write atómico; fallback legacy no escribe; divergencias y parejas huérfanas se rechazan sin reparación; Rules niegan cliente. Apply pertenece a C0 sólo como validación Emulator local: inspección, interrupción/recuperación por manifest, repetición `created=0`, divergencia rechazada y registros ajenos invariantes. Emulator sintético `341/341`, focal C0 `2/2`, sintaxis `577/577`, TypeScript/build/lint baseline/diff aprobados; unitarias `506/507` con única deuda histórica IUX-06A. No hubo UAT, operación remota, backfill, índice, configuración, deploy ni habilitación. C1–C4 y la fusión continúan pendientes. |
 | D5-090 | Registra implementación, revisión y cierre técnico de `IUX-11C1 — autorización y readers de identidad en sombra` | CERRADO TÉCNICAMENTE; PREPARACIÓN INTERNA; SIN FUNCIONALIDAD DE FUSIÓN ENTREGADA | IUX / IUX-11C1 / Identidad / Readers / cierre | Implementación/pruebas `4983f82bb6fefc6d88bb63ee9a744a75112d2bf0`. SUBJECT, reverse lookup, economía, Membresías, admisiones y capabilities calculan la identidad candidata 1..N, pero `users.personaId` conserva respuesta y permiso efectivos hasta C4. La auditoría corrigió gates sombra que podían alterar conducta; Emulator prueba divergencia `legacy=ALLOW/identity=DENY` sin cambiar el capability público. Assignments y proyección privada paginan, ligan cursor a revisión y no afirman ausencia sin cobertura; Rules niegan cliente. El índice queda declarado pero no construido. Focal C1 `2/2`, E3-03 `11/11`, Emulator `343/343`, sintaxis `580/580`, TypeScript/build/lint/diff aprobados; unitarias `506/507` sólo por IUX-06A. Población/reproyección es C2; construcción remota/activación es C4. C2–C4 y la fusión siguen pendientes. |
 | D5-091 | Registra revisión, implementación y cierre técnico de `IUX-11C2 — writers canónicos y coordinación de fusión apagada` | CERRADO TÉCNICAMENTE; PREPARACIÓN INTERNA; SIN FUNCIONALIDAD DE FUSIÓN ENTREGADA | IUX / IUX-11C2 / Identidad / Writers / Coordinación / cierre | Implementación/pruebas `5494e6a0e6b666092db665d4d58188aaee0424fd`. El plan sellado separa principal y Membresía sobreviviente; locks, revisiones, assignments transitorios y receipts soportan concurrencia, recuperación, respuestas perdidas y fusiones sucesivas. `PROFILE_MERGE` finaliza por mecanismos canónicos y preserva historia/economía; admisiones compatibles permanecen y las redundantes exigen resolución explícita; coordinación de aprobación/aceptación activa rechaza sin efectos parciales. Capabilities se revalidan sin transferencia. Reproyección paginada sólo publica cobertura completa. Rules niegan las raíces privadas y no existe endpoint/composición pública. Focal C2 `6/6`, unitarias C2 `4/4`, Emulator `348/348`, sintaxis `587/587`, TypeScript/build/lint/diff aprobados; unitarias globales `510/511` sólo por IUX-06A. El primer fallo E3-03 `0 !== 1` no se reprodujo en focal `11/11` ni en la suite posterior; su causa no fue determinada. Sin población, reproyección, apply, backfill, índice, configuración, UAT/remoto ni deploy. C3/C4 y la fusión siguen pendientes. |
+| D5-092 | Registra implementación, incidente/recovery, correctivos post-UAT y cierre local de `IUX-11C3 — preview, confirmación y fusión en demo` | CERRADO LOCALMENTE; UAT HUMANA APROBADA; C4 PRODUCTIVO PENDIENTE | IUX / IUX-11C3 / Identidad / Preview / UAT / cierre | Base `550af7cb63c3a8ce842a5ec7094e1eaa4468def1`; implementación/pruebas `d24084ed`. El usuario aprobó el recorrido funcional y los ajustes finales del BUILD_ID `uylvdudP002rnfIuf-l8V`. El incidente original se debió a interpretar una transición `MERGING` correlacionada como divergencia después de adquirir efectos; se preservó evidencia y se recuperó la misma operación idempotente sin duplicar efectos. Los correctivos incluyen recovery de respuesta perdida, historia/archivo, consecuencias, correo Auth/Admin, presencia/descarte y accesibilidad responsive. Focales C3 `6/6`, C2 `6/6`, C1 `2/2`, C0 `2/2`, B `1/1`; TypeScript, lint baseline, sintaxis `603/603`, build y diff aprobados. Unitarias `522/523` sólo por IUX-06A. Flag apagado por defecto; sin merge/push/deploy ni operaciones remotas. C4 y habilitación productiva requieren autorización separada; reversión de fusiones fuera de alcance. |
 
 
 # 9. Decisiones abiertas no bloqueantes
@@ -3471,3 +3472,22 @@ una falla E3-03 `0 !== 1`; la repetición focal pasó `11/11` y la integral post
 determinó su causa y no se atribuye a C2. Unitarias globales `510/511`: persiste únicamente la deuda
 histórica IUX-06A (`gridTemplateColumns`). C2 es preparación interna cerrada; C3/C4, la experiencia de
 fusión y toda operación remota permanecen pendientes y requieren autorización separada.
+
+D5-092 registra el cierre local de C3 sobre base
+`550af7cb63c3a8ce842a5ec7094e1eaa4468def1`, con implementación/pruebas `d24084ed`. La aprobación
+humana se produjo en dos momentos: recorrido funcional de fusión y, posteriormente, correctivos y
+ajustes finales del BUILD_ID `uylvdudP002rnfIuf-l8V`. Los builds/escenarios humanos se distinguen de
+los focales automatizados.
+
+El incidente original quedó preservado con checkpoint. Una operación con principal cambiada y
+Membresía sobreviviente independiente había adquirido efectos; un reader singular trató el estado
+`MERGING` correlacionado como divergencia. El correctivo acepta exclusivamente esa transición
+recuperable y consulta/completa la misma operación idempotente. No repara guards ambiguos, no crea
+otra fusión y no oculta incompatibilidades. La candidatura refleja el resultado autoritativo.
+
+Los correctivos post-UAT abarcan consecuencias, historial y Grupos archivados, recovery ante
+respuesta perdida, accesibilidad, correo Auth/Admin, presencia global de candidaturas,
+descarte/reconsideración transaccional, avisos de ausencia y responsive. C3 queda cerrado localmente;
+C4 mantiene población/reproyección remota, configuración/secretos, índices, housekeeping, canary,
+enable y rollback con autorización específica. El flag sigue apagado por defecto. Deshacer una
+fusión confirmada no está implementado ni aprobado y permanece fuera de alcance.

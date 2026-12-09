@@ -8,8 +8,9 @@ export type MyPerson = {
 export type EnsureMyPersonInput = {
   firstName: string;
   lastName: string;
-  contactEmail: string;
 };
+
+export type MyPersonContext = { person: MyPerson | null; accountEmail: string | null };
 
 export type EnsureMyPersonResult = {
   outcome: "created" | "existing";

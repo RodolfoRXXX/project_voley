@@ -18,8 +18,8 @@ const {
 
 test("contratos aceptan sólo los payloads cerrados aprobados", () => {
   assert.doesNotThrow(() => assertEmptyPayload({}));
-  assert.doesNotThrow(() => assertEnsurePayload({ firstName: "A", lastName: "B", contactEmail: "a@example.invalid" }));
-  for (const payload of [null, {}, { firstName: "A", lastName: "B", contactEmail: "a@example.invalid", userId: "other" }]) {
+  assert.doesNotThrow(() => assertEnsurePayload({ firstName: "A", lastName: "B" }));
+  for (const payload of [null, {}, { firstName: "A", lastName: "B", contactEmail: "manipulado@example.invalid" }, { firstName: "A", lastName: "B", userId: "other" }]) {
     assert.throws(() => assertEnsurePayload(payload), InvalidPersonDataError);
   }
   assert.throws(() => assertEmptyPayload({ personaId: "id" }), InvalidPersonDataError);

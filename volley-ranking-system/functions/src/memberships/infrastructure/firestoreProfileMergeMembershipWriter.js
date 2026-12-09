@@ -61,14 +61,17 @@ function createFirestoreProfileMergeMembershipWriter({
       const [activeSnapshot, lifecycleSnapshot] = await transaction.getAll(activeRef, lifecycleRef);
       const active = hydrateActiveMembershipGuard(activeSnapshot, { guardId: activeId, personId: effect.personId, groupId: effect.groupId });
       const lifecycle = hydrateMembershipLifecycleGuard(lifecycleSnapshot, { guardId: lifecycleId, personId: effect.personId, groupId: effect.groupId });
-      if (!active) throw new IdentityMergeIncompatibleStateError("Active Membership guard is missing");
       const activePair = await transaction.get(membershipRepository.activePairQuery({ personId: effect.personId, groupId: effect.groupId }));
       if (activePair.size !== 1 || activePair.docs[0].id !== effect.targetId) {
         throw new IdentityMergeIncompatibleStateError("Active Membership exclusivity is incompatible");
       }
       const periods = await membershipRepository.requirePeriodIntegrity({ transaction, membership });
-      assertMembershipCorrelated(membership, active, periods.latestPeriod);
-      if (lifecycle) assertActiveLifecycleCorrelated(membership, lifecycle, active, periods.latestPeriod);
+      const legacyRootWithoutGuard = !hasPeriodMetadata(membership) && !active && !lifecycle;
+      if (!active && !legacyRootWithoutGuard) throw new IdentityMergeIncompatibleStateError("Active Membership guard is missing");
+      if (active) {
+        assertMembershipCorrelated(membership, active, periods.latestPeriod);
+        if (lifecycle) assertActiveLifecycleCorrelated(membership, lifecycle, active, periods.latestPeriod);
+      }
       const activationOrdinal = hasPeriodMetadata(membership) ? membership.periodCount : 1;
       const completedAt = now();
       const transition = finalizeMembership({
@@ -86,7 +89,9 @@ function createFirestoreProfileMergeMembershipWriter({
         resourceIds: [effect.targetId],
         fingerprintParts: [effect.targetId, "finalizada", "PROFILE_MERGE"],
       });
-      const counter = activeRosterCounter ? await activeRosterCounter.prepareFinalization(transaction, membership) : null;
+      const counter = activeRosterCounter ? await activeRosterCounter.prepareFinalization(transaction, membership, {
+        legacyRootWithoutContribution: legacyRootWithoutGuard,
+      }) : null;
       const search = activeRosterSearchProjection ? activeRosterSearchProjection.prepareFinalization(transaction, membership) : null;
       membershipRepository.persistTransition(transaction, transition);
       transaction.delete(activeRef);
@@ -111,6 +116,7 @@ function createFirestoreProfileMergeMembershipWriter({
         outcome: "PROFILE_MERGE_FINALIZED",
         publicReason: "Fusión de fichas",
         survivingMembershipId: effect.survivingMembershipId,
+        sourceIntegrity: legacyRootWithoutGuard ? "LEGACY_ROOT_EXCLUSIVE" : "CANONICAL_GUARDS",
         completedAt,
         schemaVersion: 1,
       });

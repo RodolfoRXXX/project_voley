@@ -104,7 +104,7 @@ function createFirestoreActiveRosterCounter({ db, membershipRepository, groupCap
     });
   }
 
-  async function prepareFinalization(transaction, membership) {
+  async function prepareFinalization(transaction, membership, { legacyRootWithoutContribution = false } = {}) {
     const { groupId, seasonId, membershipId } = membership;
     const summaryRef = summaryReference(groupId, seasonId);
     const contributionRef = contributionReference(groupId, seasonId, membershipId);
@@ -112,14 +112,18 @@ function createFirestoreActiveRosterCounter({ db, membershipRepository, groupCap
     if (!summary) return Object.freeze({ counted: false, commit() {} });
     const contribution = hydrateContribution(await transaction.get(contributionRef), { groupId, seasonId, membershipId });
     const counted = contribution?.generation === summary.generation;
-    if (counted && summary.activeMembershipCount < 1) throw new MembershipIncompatibleStateError("Active roster counter would become negative");
-    const next = counted ? summaryData({ ...summary, activeMembershipCount: summary.activeMembershipCount - 1, updatedAt: now() }) : summary;
+    const legacyCounted = legacyRootWithoutContribution && !contribution && summary.status === "READY";
+    if (legacyRootWithoutContribution && !counted && !legacyCounted) {
+      throw new MembershipIncompatibleStateError("Legacy active roster projection cannot be finalized safely");
+    }
+    if ((counted || legacyCounted) && summary.activeMembershipCount < 1) throw new MembershipIncompatibleStateError("Active roster counter would become negative");
+    const next = counted || legacyCounted ? summaryData({ ...summary, activeMembershipCount: summary.activeMembershipCount - 1, updatedAt: now() }) : summary;
     return Object.freeze({
-      counted,
+      counted: counted || legacyCounted,
       commit() {
-        if (!counted) return;
+        if (!counted && !legacyCounted) return;
         transaction.set(summaryRef, next);
-        transaction.delete(contributionRef);
+        if (counted) transaction.delete(contributionRef);
       },
     });
   }

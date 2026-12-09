@@ -24,6 +24,7 @@ const blockedProxy = "http://127.0.0.1:9";
 const functionsSource = path.join(systemRoot, "functions");
 const webPush = require(path.join(functionsSource, "node_modules", "web-push"));
 const ephemeralVapidKeys = webPush.generateVAPIDKeys();
+const testProjectId = process.env.IUX_11C3_FOCAL === "1" ? "demo-sportexa-iux11c3" : SYNTHETIC_DATA.projectId;
 
 const inheritedNames = [
   "HOME",
@@ -46,7 +47,7 @@ Object.assign(environment, {
   CI: "1",
   FIREBASE_CLI_DISABLE_UPDATE_CHECK: "true",
   FUNCTIONS_DISCOVERY_TIMEOUT: "30",
-  TEST_FIREBASE_PROJECT_ID: SYNTHETIC_DATA.projectId,
+  TEST_FIREBASE_PROJECT_ID: testProjectId,
   TEST_SECRET_SOURCE: "synthetic-inline",
   ...(["1"].includes(process.env.IUX_04_COVERAGE_FOCAL) || process.env.IUX_10_FOCAL === "1" ? { ENABLE_DASHBOARD_TASK_PROJECTION: "true" } : {}),
   ...(process.env.IUX_04_COVERAGE_FOCAL === "1" ? { IUX_04_COVERAGE_FOCAL: "1" } : {}),
@@ -66,6 +67,8 @@ Object.assign(environment, {
   ENABLE_IUX11B_LINKING: "true",
   IUX11B_EMAIL_HMAC_SECRET: "iux11b-synthetic-email-hmac-secret-000001",
   IUX11B_CURSOR_SECRET: "iux11b-synthetic-cursor-secret-00000001",
+  ENABLE_IUX11C_MERGE: "true",
+  IUX11C_CURSOR_SECRET: "iux11c-synthetic-cursor-secret-00000001",
   PUSH_VAPID_PUBLIC_KEY: ephemeralVapidKeys.publicKey,
   PUSH_VAPID_PRIVATE_KEY: ephemeralVapidKeys.privateKey,
 });
@@ -292,6 +295,7 @@ const administrativePersonLinkIux11bTestPath = path.join(systemRoot, "functions"
 const accountIdentityIux11c0TestPath = path.join(systemRoot, "functions", "test", "emulator", "accountIdentityIux11c0.test.js");
 const identitySubjectAuthorizationIux11c1TestPath = path.join(systemRoot, "functions", "test", "emulator", "identitySubjectAuthorizationIux11c1.test.js");
 const identityMergeIux11c2TestPath = path.join(systemRoot, "functions", "test", "emulator", "identityMergeIux11c2.test.js");
+const personMergeIux11c3TestPath = path.join(systemRoot, "functions", "test", "emulator", "personMergeIux11c3.test.js");
 const paymentE3TestPath = path.join(
   systemRoot,
   "functions",
@@ -408,7 +412,9 @@ const tournamentEconomyRetirementE3TestPath = path.join(
   "emulator",
   "tournamentEconomyRetirementE3.test.js"
 );
-const command = process.env.IUX_11C2_FOCAL === "1"
+const command = process.env.IUX_11C3_FOCAL === "1"
+  ? `node --test --test-concurrency=1 "${personMergeIux11c3TestPath}"`
+  : process.env.IUX_11C2_FOCAL === "1"
   ? `node --test --test-concurrency=1 "${identityMergeIux11c2TestPath}"`
   : process.env.IUX_11C1_FOCAL === "1"
   ? `node --test --test-concurrency=1 "${identitySubjectAuthorizationIux11c1TestPath}"`
@@ -544,9 +550,9 @@ const defaultTestPaths = [accountTestPath, personTestPath, groupTestPath, groupN
   dashboardTaskProjectionIux02aTestPath, dashboardTaskQueryIux02bTestPath, emulatorTestPath, autopromotionTestPath, minimumReadPolicyTestPath,
   priorityAssetCharacterizationTestPath, socialMatchEconomyRetirementE3TestPath, tournamentEconomyRetirementE3TestPath, personalEconomyIux05TestPath,
   administrativePersonLinkIux11bTestPath, accountIdentityIux11c0TestPath, identitySubjectAuthorizationIux11c1TestPath,
-  identityMergeIux11c2TestPath];
+  identityMergeIux11c2TestPath, personMergeIux11c3TestPath];
 const defaultTestBatches = partitionTestPaths(defaultTestPaths, 6);
-assertBatchPlan(defaultTestPaths, defaultTestBatches, 50, 9);
+assertBatchPlan(defaultTestPaths, defaultTestBatches, 51, 9);
 const commands = command
   ? [command]
   : defaultTestBatches.map((paths) => `node --test --test-concurrency=1 ${paths.map((entry) => `"${entry}"`).join(" ")}`);
@@ -555,7 +561,7 @@ function emulatorArgs(testCommand) {
   return [
     "emulators:exec",
     "--project",
-    SYNTHETIC_DATA.projectId,
+    testProjectId,
     "--config",
     "firebase.test.json",
     "--only",

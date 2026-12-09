@@ -1,4 +1,6 @@
 export type AdministrativePersonLinkBucket = "PENDING" | "REJECTED" | "PENDING_MERGE";
+export type AdministrativePersonLinkPresenceStatus = "PRESENT" | "ABSENT" | "UNKNOWN";
+export type AdministrativePersonLinkPresence = { pending: AdministrativePersonLinkPresenceStatus; pendingMerge: AdministrativePersonLinkPresenceStatus; coverage: "COMPLETE" | "PARTIAL" };
 
 export type AdministrativePersonLinkCandidate = {
   candidateRef: string;
@@ -7,6 +9,7 @@ export type AdministrativePersonLinkCandidate = {
   maskedEmail: string;
   originGroupId: string;
   emailRevision: number;
+  decision: "REJECTED" | "RECOGNIZED_PENDING_MERGE" | "MERGE_IN_PROGRESS" | "MERGED" | "ADOPTED" | null;
   decisionRevision: number;
 };
 
@@ -24,8 +27,9 @@ export type AdministrativePersonLinkDetail = {
     seasonStatus: string | null;
   };
   emailRevision: number;
-  decision: "REJECTED" | "RECOGNIZED_PENDING_MERGE" | "ADOPTED" | null;
+  decision: "REJECTED" | "RECOGNIZED_PENDING_MERGE" | "MERGE_IN_PROGRESS" | "MERGED" | "ADOPTED" | null;
   decisionRevision: number;
+  mergeInProgress?: boolean;
 };
 
 export type AdministrativePersonLinkCommandResult = {

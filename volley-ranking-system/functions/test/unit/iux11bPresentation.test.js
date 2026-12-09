@@ -32,3 +32,25 @@ test("IUX-11B mantiene raíces privadas, flag y secretos separados", () => {
   for (const collection of ["administrativePersonLinkCandidates", "accountVerifiedEmailCredentials", "administrativePersonLinkDecisions", "administrativePersonLinkReceipts", "administrativePersonLinkRateLimits", "personAccountAssignments"]) assert.match(rules, new RegExp(collection));
   assert.match(projection, /ENABLE_IUX11B_LINKING/); assert.match(projection, /IUX11B_EMAIL_HMAC_SECRET/);
 });
+
+test("IUX-11B acredita candidatos sólo con correo primario verificado contra la ficha administrativa", () => {
+  const moduleSource = read("volley-ranking-system/functions/src/administrativePersonLinks/infrastructure/administrativePersonLinkModule.js");
+  const projection = read("volley-ranking-system/functions/src/administrativePersonLinks/infrastructure/administrativePersonLinkCandidateProjection.js");
+  const selfBootstrap = read("volley-ranking-system/functions/src/application/selfPersonBootstrapService.js");
+  assert.match(moduleSource, /admin\.auth\(\)\.getUser\(actorUserId\)/);
+  assert.match(moduleSource, /record\.emailVerified !== true/);
+  assert.match(moduleSource, /candidate\.emailLookup !== accreditation\.lookup/);
+  assert.match(projection, /emailLookup\(person\.emailContacto\)/);
+  assert.doesNotMatch(selfBootstrap, /administrativePersonLinkCandidates|writeCandidate|emailLookup/);
+});
+
+test("alta propia obtiene el correo desde Firebase Auth y rechaza correo enviado por cliente", () => {
+  const authority = read("volley-ranking-system/functions/src/infrastructure/firebaseAccountEmailReader.js");
+  const service = read("volley-ranking-system/functions/src/application/selfPersonBootstrapService.js");
+  const callable = read("volley-ranking-system/functions/src/infrastructure/selfPersonBootstrapCallable.js");
+  const form = read("volley-ranking-frontend/src/components/person/PersonBootstrapForm.tsx");
+  assert.match(authority, /auth\.getUser\(userId\)/); assert.match(service, /getRequiredPrimaryEmail\(userId\)/);
+  assert.match(service, /contactEmail: accountEmail/); assert.match(callable, /\["firstName", "lastName"\]/);
+  assert.doesNotMatch(form, /setContactEmail|onChange=.*contactEmail/); assert.match(form, /Usamos el correo de tu cuenta/);
+  assert.match(form, /Tu cuenta no tiene un correo disponible/);
+});

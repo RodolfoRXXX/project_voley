@@ -7,6 +7,7 @@ const { createFirestoreUserPersonLinkRepository } = require("../../users/infrast
 const { createFirestorePersonRepository } = require("../../persons/infrastructure/firestorePersonRepository");
 const { createFirestoreSelfPersonReader } = require("../../infrastructure/firestoreSelfPersonReader");
 const { createFirestoreAccountIdentityStore } = require("../../accountIdentities/infrastructure/firestoreAccountIdentityStore");
+const { createIdentitySubjectAuthorization } = require("../../accountIdentities/application/identitySubjectAuthorization");
 const groupService = require("../../groups/infrastructure/groupModule");
 const seasonService = require("../../groups/infrastructure/seasonModule");
 const memberContext = require("../../groups/infrastructure/memberContextModule");
@@ -104,4 +105,5 @@ module.exports = createMembershipService({
   }),
   activeRosterCounter,
   activeRosterSearchProjection,
+  identitySubjectAuthorization: createIdentitySubjectAuthorization({ db }),
 });

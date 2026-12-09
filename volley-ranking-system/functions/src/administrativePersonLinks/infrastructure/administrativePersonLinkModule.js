@@ -30,6 +30,7 @@ const refs = {
   groups: db.collection("groups"),
   seasons: db.collection("seasons"),
   memberships: db.collection("memberships"),
+  manifests: db.collection("personMergeManifests"),
   discoverability: db.collection("personDiscoverability"),
   directory: db.collection("discoverablePersonDirectory"),
 };
@@ -105,15 +106,36 @@ async function list({ actorUserId, input }) {
     inspected.forEach((document, index) => {
       const candidate = document.data(); const decision = decisions[index].exists ? decisions[index].data() : null;
       const matches = input.bucket === "REJECTED" ? decision?.decision === "REJECTED"
-        : input.bucket === "PENDING_MERGE" ? decision?.decision === "RECOGNIZED_PENDING_MERGE"
-          : !decision || !["REJECTED", "RECOGNIZED_PENDING_MERGE", "ADOPTED"].includes(decision.decision);
+        : input.bucket === "PENDING_MERGE" ? ["RECOGNIZED_PENDING_MERGE", "MERGE_IN_PROGRESS"].includes(decision?.decision)
+          : !decision || !["REJECTED", "RECOGNIZED_PENDING_MERGE", "MERGE_IN_PROGRESS", "MERGED", "ADOPTED"].includes(decision.decision);
       if (!matches) return;
-      items.push(Object.freeze({ candidateRef: encode({ kind: "CANDIDATE", actorUserId, personId: document.id, candidateEmailRevision: candidate.emailRevision, accountEmailRevision: credential.emailRevision, expiresAt: Date.now() + 600000 }), firstName: candidate.firstName, lastName: candidate.lastName, maskedEmail: maskEmail(accreditation.email), originGroupId: candidate.originGroupId, emailRevision: candidate.emailRevision, decisionRevision: decision?.decisionRevision || 0 }));
+      items.push(Object.freeze({ candidateRef: encode({ kind: "CANDIDATE", actorUserId, personId: document.id, candidateEmailRevision: candidate.emailRevision, accountEmailRevision: credential.emailRevision, expiresAt: Date.now() + 600000 }), firstName: candidate.firstName, lastName: candidate.lastName, maskedEmail: maskEmail(accreditation.email), originGroupId: candidate.originGroupId, emailRevision: candidate.emailRevision, decision: decision?.decision || null, decisionRevision: decision?.decisionRevision || 0 }));
     });
+    const presence = await readPresence(transaction, actorUserId, accreditation.lookup);
     credential.commit(transaction); rateMinute(); rateBurst();
     const last = inspected.at(-1); const hasMore = snapshot.size > input.pageSize;
-    return Object.freeze({ items: Object.freeze(items), ...(hasMore && last ? { nextCursor: encode({ kind: "LIST", actorUserId, personId: last.id, bucket: input.bucket, emailRevision: credential.emailRevision, expiresAt: Date.now() + 600000 }) } : {}), measurement: Object.freeze({ authReads: 1, firestoreReads: 3 + snapshot.size + decisions.length, firestoreReadBudget: 24, inspectedCandidates: inspected.length, decisionReads: decisions.length }) });
+    return Object.freeze({ items: Object.freeze(items), ...(hasMore && last ? { nextCursor: encode({ kind: "LIST", actorUserId, personId: last.id, bucket: input.bucket, emailRevision: credential.emailRevision, expiresAt: Date.now() + 600000 }) } : {}), presence, measurement: Object.freeze({ authReads: 1, firestoreReads: 3 + snapshot.size + decisions.length + presence.reads, firestoreReadBudget: 88, inspectedCandidates: inspected.length, decisionReads: decisions.length, presenceCoverage: presence.coverage }) });
   });
+}
+
+const PRESENCE_LIMIT = 30;
+const terminalDecisions = new Set(["REJECTED", "RECOGNIZED_PENDING_MERGE", "MERGE_IN_PROGRESS", "MERGED", "ADOPTED"]);
+
+async function readPresence(transaction, actorUserId, lookup) {
+  const candidatePage = await transaction.get(refs.candidates.where("emailLookup", "==", lookup).limit(PRESENCE_LIMIT + 1));
+  const candidateDocuments = candidatePage.docs.slice(0, PRESENCE_LIMIT);
+  const candidateDecisions = await Promise.all(candidateDocuments.map((document) => transaction.get(refs.decisions.doc(decisionId(actorUserId, document.id)))));
+  const pending = candidateDocuments.some((_, index) => !candidateDecisions[index].exists || !terminalDecisions.has(candidateDecisions[index].data().decision));
+
+  const decisionPage = await transaction.get(refs.decisions.where("accountId", "==", actorUserId).limit(PRESENCE_LIMIT + 1));
+  const mergeDecisions = decisionPage.docs.slice(0, PRESENCE_LIMIT).filter((document) => ["RECOGNIZED_PENDING_MERGE", "MERGE_IN_PROGRESS"].includes(document.data().decision));
+  const mergeCandidates = await Promise.all(mergeDecisions.map((document) => transaction.get(refs.candidates.doc(document.data().personId))));
+  const pendingMerge = mergeCandidates.some((document) => document.exists && document.data().emailLookup === lookup);
+  const pendingStatus = pending ? "PRESENT" : candidatePage.size <= PRESENCE_LIMIT ? "ABSENT" : "UNKNOWN";
+  const pendingMergeStatus = pendingMerge ? "PRESENT" : decisionPage.size <= PRESENCE_LIMIT ? "ABSENT" : "UNKNOWN";
+  return Object.freeze({ pending: pendingStatus, pendingMerge: pendingMergeStatus,
+    coverage: candidatePage.size <= PRESENCE_LIMIT && decisionPage.size <= PRESENCE_LIMIT ? "COMPLETE" : "PARTIAL",
+    reads: 2 + candidateDecisions.length + mergeCandidates.length });
 }
 
 async function readCurrentCandidate(transaction, actorUserId, candidateRef, accreditation, credential) {
@@ -135,12 +157,17 @@ async function detail({ actorUserId, input }) {
     const [person, custody, decision, group, membershipQuery] = await Promise.all([
       transaction.get(refs.people.doc(current.reference.personId)), transaction.get(refs.custodies.doc(current.reference.personId)), transaction.get(refs.decisions.doc(decisionId(actorUserId, current.reference.personId))), transaction.get(refs.groups.doc(current.candidate.originGroupId)), transaction.get(refs.memberships.where("personId", "==", current.reference.personId).orderBy("fechaIngreso", "desc").limit(1)),
     ]);
-    if (!person.exists || !custody.exists || custody.data().state !== "UNLINKED") throw new AdministrativePersonLinkError("CANDIDATE_STALE");
+    const decisionValue = decision.exists ? decision.data() : null;
+    const ordinaryReview = custody.exists && custody.data().state === "UNLINKED" && decisionValue?.decision !== "MERGE_IN_PROGRESS";
+    const mergeRecovery = custody.exists && custody.data().state === "MERGING"
+      && decisionValue?.decision === "MERGE_IN_PROGRESS"
+      && typeof custody.data().activeMergeId === "string" && custody.data().activeMergeId
+      && custody.data().activeMergeId === decisionValue.activeMergeId;
+    if (!person.exists || (!ordinaryReview && !mergeRecovery)) throw new AdministrativePersonLinkError("CANDIDATE_STALE");
     const membership = membershipQuery.docs[0]; let season = null;
     if (membership?.data()?.seasonId) season = await transaction.get(refs.seasons.doc(membership.data().seasonId));
     credential.commit(transaction); rate();
-    const decisionValue = decision.exists ? decision.data() : null;
-    return Object.freeze({ candidate: Object.freeze({ candidateRef: input.candidateRef, firstName: person.data().nombre, lastName: person.data().apellido, maskedEmail: maskEmail(accreditation.email), originGroup: Object.freeze({ groupId: group.id, name: group.exists ? (group.data().nombre || "Grupo") : "Grupo no disponible", archived: group.exists && group.data().estado === "archivado" }), participation: membership ? Object.freeze({ membershipId: membership.id, status: membership.data().estado, seasonId: membership.data().seasonId, seasonName: season?.exists ? season.data().nombre : null, seasonStatus: season?.exists ? season.data().estado : null }) : null, emailRevision: current.candidate.emailRevision, decision: decisionValue?.decision || null, decisionRevision: decisionValue?.decisionRevision || 0 }), previewToken: encode({ kind: "PREVIEW", actorUserId, personId: current.reference.personId, candidateEmailRevision: current.candidate.emailRevision, accountEmailRevision: credential.emailRevision, expiresAt: Date.now() + 600000 }), measurement: Object.freeze({ authReads: 1, firestoreReads: season ? 9 : 8, firestoreReadBudget: 9 }) });
+    return Object.freeze({ candidate: Object.freeze({ candidateRef: input.candidateRef, firstName: person.data().nombre, lastName: person.data().apellido, maskedEmail: maskEmail(accreditation.email), originGroup: Object.freeze({ groupId: group.id, name: group.exists ? (group.data().nombre || "Grupo") : "Grupo no disponible", archived: group.exists && group.data().estado === "archivado" }), participation: membership ? Object.freeze({ membershipId: membership.id, status: membership.data().estado, seasonId: membership.data().seasonId, seasonName: season?.exists ? season.data().nombre : null, seasonStatus: season?.exists ? season.data().estado : null }) : null, emailRevision: current.candidate.emailRevision, decision: decisionValue?.decision || null, decisionRevision: decisionValue?.decisionRevision || 0, mergeInProgress: mergeRecovery }), previewToken: encode({ kind: "PREVIEW", actorUserId, personId: current.reference.personId, candidateEmailRevision: current.candidate.emailRevision, accountEmailRevision: credential.emailRevision, expiresAt: Date.now() + 600000 }), measurement: Object.freeze({ authReads: 1, firestoreReads: season ? 9 : 8, firestoreReadBudget: 9 }) });
   });
 }
 
@@ -156,12 +183,27 @@ async function reject({ actorUserId, input }) {
     const rate = await readRate(transaction, actorUserId, "DECISION_MINUTE", 12, 60000, nowMs);
     const current = await readCurrentCandidate(transaction, actorUserId, input.candidateRef, accreditation, credential);
     if (current.candidate.emailRevision !== input.expectedEmailRevision) throw new AdministrativePersonLinkError("CANDIDATE_STALE");
-    const decisionRef = refs.decisions.doc(decisionId(actorUserId, current.reference.personId)); const previous = await transaction.get(decisionRef);
+    const decisionRef = refs.decisions.doc(decisionId(actorUserId, current.reference.personId));
+    const custodyRef = refs.custodies.doc(current.reference.personId);
+    const [previous, custody, manifestPage] = await Promise.all([
+      transaction.get(decisionRef), transaction.get(custodyRef),
+      transaction.get(refs.manifests.where("accountId", "==", actorUserId).limit(51)),
+    ]);
+    const previousDecision = previous.data()?.decision || null;
+    if (previousDecision === "MERGE_IN_PROGRESS" || custody.data()?.state === "MERGING") throw new AdministrativePersonLinkError("MERGE_IN_PROGRESS");
+    if (["MERGED", "ADOPTED"].includes(previousDecision) || custody.data()?.state === "MERGED") throw new AdministrativePersonLinkError("MERGE_ALREADY_CONFIRMED");
+    if (![null, "RECOGNIZED_PENDING_MERGE"].includes(previousDecision) || !custody.exists || custody.data().state !== "UNLINKED") throw new AdministrativePersonLinkError("NOT_REJECTABLE");
+    if (manifestPage.size > 50) throw new AdministrativePersonLinkError("COVERAGE_INCOMPLETE");
     const decisionRevision = (Number.isSafeInteger(previous.data()?.decisionRevision) ? previous.data().decisionRevision : 0) + 1;
     const result = { outcome: "REJECTED", personId: current.reference.personId, decisionRevision };
-    transaction.set(decisionRef, { accountId: actorUserId, personId: current.reference.personId, decision: "REJECTED", decisionRevision, decidedAt: now, schemaVersion: 1 });
+    transaction.set(decisionRef, { accountId: actorUserId, personId: current.reference.personId, decision: "REJECTED", observedEmailRevision: current.candidate.emailRevision, observedAccountEmailRevision: credential.emailRevision, decisionRevision, decidedAt: now, schemaVersion: 1 });
+    for (const manifest of manifestPage.docs) {
+      if (manifest.data().candidatePersonId === current.reference.personId && manifest.data().state === "PREPARED") {
+        transaction.update(manifest.ref, { state: "INVALIDATED", invalidatedAt: now, invalidationReason: "CANDIDATE_REJECTED", updatedAt: now });
+      }
+    }
     transaction.create(receipt, { actorUserId, action: "REJECT", requestHash: request, result, createdAt: now, schemaVersion: 1 }); credential.commit(transaction); rate();
-    return commandResult(result, commandOperationRef(actorUserId, receipt), false, 5);
+    return commandResult(result, commandOperationRef(actorUserId, receipt), false, 8 + manifestPage.size);
   });
 }
 
@@ -243,4 +285,19 @@ async function result({ actorUserId, input }) {
   return commandResult(snapshot.data().result, input.operationRef, true);
 }
 
-module.exports = { AdministrativePersonLinkError, detail, list, recognize, reconsider, reject, result };
+function decodeCandidateReference({ actorUserId, candidateRef }) {
+  return Object.freeze(decode(candidateRef, "CANDIDATE", actorUserId));
+}
+
+module.exports = {
+  AdministrativePersonLinkError,
+  decodeCandidateReference,
+  decisionId,
+  detail,
+  list,
+  recognize,
+  reconsider,
+  reject,
+  result,
+  verifiedEmail,
+};

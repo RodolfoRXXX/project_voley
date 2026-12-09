@@ -83,7 +83,7 @@ test("IUX-03 lector contextual es callable read-only y no agrega persistencia ni
 
 test("consulta e índice E2-04 conservan orden exacto y no declaran __name__", () => {
   const reader = read("volley-ranking-system/functions/src/memberships/infrastructure/firestoreMyCurrentGroupMembershipsReader.js");
-  for (const pattern of [/where\("personId", "=="/, /where\("estado", "==", "activa"\)/, /orderBy\("fechaIngreso", "desc"\)/, /orderBy\(FieldPath\.documentId\(\), "desc"\)/, /pageSize \+ 1/, /\.slice\(0, pageSize\)/]) assert.match(reader, pattern);
+  for (const pattern of [/subjects\.length === 1 \? "==" : "in"/, /subjects\.length === 1 \? subjects\[0\] : subjects/, /where\("estado", "==", "activa"\)/, /orderBy\("fechaIngreso", "desc"\)/, /orderBy\(FieldPath\.documentId\(\), "desc"\)/, /pageSize \+ 1/, /\.slice\(0, pageSize\)/]) assert.match(reader, pattern);
   const indexes = JSON.parse(read("volley-ranking-system/firestore.indexes.json"));
   const membershipIndexes = indexes.indexes.filter((index) => index.collectionGroup === "memberships");
   const expected = [

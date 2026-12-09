@@ -14,9 +14,10 @@ const { assertActiveLifecycleCorrelated, hydrateMembershipLifecycleGuard } = req
 function createFirestoreMyCurrentGroupMembershipsReader({ db, membershipRepository }) {
   if (!db || !membershipRepository) throw new TypeError("My current Group Memberships reader dependencies are required");
 
-  function primaryQuery({ personId, pageSize, position }) {
+  function primaryQuery({ personId, personIds, pageSize, position }) {
+    const subjects = personIds || [personId];
     let query = db.collection("memberships")
-      .where("personId", "==", personId)
+      .where("personId", subjects.length === 1 ? "==" : "in", subjects.length === 1 ? subjects[0] : subjects)
       .where("estado", "==", "activa")
       .orderBy("fechaIngreso", "desc")
       .orderBy(FieldPath.documentId(), "desc");
@@ -47,13 +48,14 @@ function createFirestoreMyCurrentGroupMembershipsReader({ db, membershipReposito
   }
 
   return {
-    async listPage({ personId, pageSize, position }) {
+    async listPage({ personId, personIds = null, pageSize, position }) {
       try {
-        const snapshot = await primaryQuery({ personId, pageSize, position }).get();
+        const subjects = personIds || [personId];
+        const snapshot = await primaryQuery({ personId, personIds: subjects, pageSize, position }).get();
         const processedSnapshots = snapshot.docs.slice(0, pageSize);
         const candidates = processedSnapshots.map((document) => {
           const membership = hydrateMembership(document.id, document.data());
-          if (membership.personId !== personId || membership.estado !== "activa") {
+          if (!subjects.includes(membership.personId) || membership.estado !== "activa") {
             throw new MembershipIncompatibleStateError("Membership candidate is not owned by the derived Person");
           }
           return membership;

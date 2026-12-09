@@ -65,9 +65,10 @@ test("DTO IUX-06B proyecta sólo finalizadas y las fechas visibles acreditadas",
   for (const [version, continuity] of [[2, "INITIAL"], [3, "INITIAL"], [4, "RENEWAL"]]) {
     const estado = "finalizada";
     const root = membership(version, estado);
-    const dto = toOwnGroupMembershipHistoryItem({ membership: root, group: { groupId: "group-1", nombre: "Grupo" }, season: { seasonId: "season-1", nombre: "Temporada" }, validityPeriodCount: 1, visibleStartedAt: root.fechaIngreso, visibleEndedAt: root.fechaEgreso });
+    const dto = toOwnGroupMembershipHistoryItem({ membership: root, group: { groupId: "group-1", nombre: "Grupo", estado: "archivado" }, season: { seasonId: "season-1", nombre: "Temporada" }, validityPeriodCount: 1, visibleStartedAt: root.fechaIngreso, visibleEndedAt: root.fechaEgreso });
     assert.deepEqual(Object.keys(dto).sort(), ["continuity", "group", "joinedAt", "leftAt", "rowKey", "season", "status", "validityPeriodCount"]);
     assert.equal(dto.status, "HISTORICAL"); assert.equal(dto.continuity, continuity); assert.equal(dto.validityPeriodCount, 1);
+    assert.equal(dto.group.estado, "archivado");
     const serialized = JSON.stringify(dto);
     for (const forbidden of [root.membershipId, root.personId, "previous-root", "schemaVersion", "latestPeriodId"]) assert.equal(serialized.includes(forbidden), false);
   }
@@ -105,7 +106,7 @@ class Reference {
 const snap = (ref, data, exists = true) => ({ id: ref.id, ref, exists, data: () => data, get: (field) => data?.[field] });
 const querySnap = (docs) => ({ docs, size: docs.length, empty: docs.length === 0 });
 
-function readerFixture({ roots, periods = new Map(), anchor = null, cursor = null }) {
+function readerFixture({ roots, periods = new Map(), receipts = [], anchor = null, cursor = null }) {
   const log = { filters: [], orders: [], after: null, limit: null, options: null, writes: 0, contextCalls: 0 };
   const metrics = [];
   const db = {
@@ -114,6 +115,7 @@ function readerFixture({ roots, periods = new Map(), anchor = null, cursor = nul
       log.options = options;
       const tx = {
         async get(target) {
+          if (target.kind === "query" && target.name === "identityMergeEffectReceipts") return querySnap(receipts.map(({ id, data }) => snap(new Reference(`identityMergeEffectReceipts/${id}`, log), data)));
           if (target.kind === "query") return querySnap(roots.map(({ id, data }) => snap(new Reference(`memberships/${id}`, log), data)));
           if (target.path.startsWith("memberships/")) return anchor ? snap(target, anchor.data, anchor.exists) : snap(target, null, false);
           throw new Error(`Unexpected get ${target.path}`);
@@ -152,11 +154,24 @@ test("reader usa query exacta, readOnly de un intento, lookahead y cero escritur
   const roots = [persistedRoot(1), persistedRoot(2)];
   const fixture = readerFixture({ roots });
   const page = await fixture.reader.listPage({ userId: "actor-1", pageSize: 1 });
-  assert.deepEqual(fixture.log.filters, [["personId", "==", "person-1"], ["estado", "==", "finalizada"]]);
+  assert.deepEqual(fixture.log.filters.slice(0, 2), [["personId", "==", "person-1"], ["estado", "==", "finalizada"]]);
+  assert.deepEqual(fixture.log.filters[2], ["targetId", "in", [roots[0].id]]);
   assert.equal(fixture.log.orders[0][0], "fechaEgreso"); assert.equal(fixture.log.orders[0][1], "desc");
   assert.equal(fixture.log.orders[1][1], "desc"); assert.equal(fixture.log.limit, 2);
   assert.deepEqual(fixture.log.options, { readOnly: true }); assert.equal(fixture.metrics.at(-1).attempts, 1); assert.equal(fixture.log.writes, 0);
   assert.equal(page.rows.length, 1); assert.equal(page.hasMore, true); assert.equal(page.cursorAnchor.membershipId, roots[0].id);
+});
+
+test("reader acredita PROFILE_MERGE desde su receipt sin convertir Membresías activas en historia", async () => {
+  const finalized = persistedRoot(1);
+  const active = { id: "membership-active-archived", data: { personId: "person-1", groupId: "group-archived", seasonId: "season-archived", estado: "activa", fechaIngreso: t(900), createdAt, schemaVersion: 1 } };
+  const receipts = [{ id: "receipt-1", data: { targetId: finalized.id, effectKind: "MEMBERSHIP", outcome: "PROFILE_MERGE_FINALIZED", publicReason: "Fusión de fichas", schemaVersion: 1 } }];
+  const fixture = readerFixture({ roots: [finalized], receipts });
+  const page = await fixture.reader.listPage({ userId: "actor-1", pageSize: 5 });
+  assert.equal(page.rows[0].finalizationReason, "PROFILE_MERGE");
+  assert.equal(page.rows.some((row) => row.membership.membershipId === active.id), false);
+  assert.deepEqual(fixture.log.filters.slice(0, 2), [["personId", "==", "person-1"], ["estado", "==", "finalizada"]]);
+  assert.equal(fixture.metrics.at(-1).finalizationReasons, 1);
 });
 
 test("lookahead incompatible falla toda la página antes de componer", async () => {

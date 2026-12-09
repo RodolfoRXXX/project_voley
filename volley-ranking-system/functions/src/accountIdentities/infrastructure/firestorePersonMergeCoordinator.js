@@ -13,8 +13,16 @@ const COORDINATIONS = "identityMergeCoordinations";
 const LOCKS = "personIdentityMergeLocks";
 const OUTBOX = "identityReprojectionOutbox";
 
-function createFirestorePersonMergeCoordinator({ db, effectWriters, now = () => Timestamp.now(), failureHook = async () => {} }) {
-  if (!db || !effectWriters?.execute || typeof now !== "function" || typeof failureHook !== "function") {
+function createFirestorePersonMergeCoordinator({
+  db,
+  effectWriters,
+  now = () => Timestamp.now(),
+  failureHook = async () => {},
+  prepareGuard = async () => {},
+  commitGuard = async () => {},
+}) {
+  if (!db || !effectWriters?.execute || typeof now !== "function" || typeof failureHook !== "function"
+    || typeof prepareGuard !== "function" || typeof commitGuard !== "function") {
     throw new TypeError("merge coordinator dependencies are required");
   }
   const coordinations = db.collection(COORDINATIONS);
@@ -27,7 +35,7 @@ function createFirestorePersonMergeCoordinator({ db, effectWriters, now = () => 
 
   function coordinationRef(operationRef) { return coordinations.doc(operationRef); }
 
-  async function prepare(input) {
+  async function prepare(input, { guardContext = null } = {}) {
     const plan = normalizePlan(input);
     if (plan.resourceTypes.length > 20) throw new TypeError("at most 20 resource types are supported per coordination");
     const planHash = digest(plan);
@@ -60,6 +68,7 @@ function createFirestorePersonMergeCoordinator({ db, effectWriters, now = () => 
           || value.state !== "ACTIVE")) throw new IdentityMergeIncompatibleStateError("Person is assigned to another or incompatible identity");
       }
       const preparedAt = now();
+      await prepareGuard({ transaction, plan, planHash, preparedAt, guardContext });
       transaction.create(ref, {
         operationRef: plan.operationRef,
         accountId: plan.accountId,
@@ -202,6 +211,10 @@ function createFirestorePersonMergeCoordinator({ db, effectWriters, now = () => 
         }
       }
       const updatedAt = now();
+      const releasedCount = value.releasedCount + batch.length;
+      if (releasedCount === plan.personIds.length) {
+        await commitGuard({ transaction, plan, identity, operationRef, committedAt: updatedAt });
+      }
       for (let index = 0; index < batch.length; index += 1) {
         const assignment = snapshots[batch.length + index].data();
         transaction.delete(lockRefs[index]);
@@ -210,7 +223,6 @@ function createFirestorePersonMergeCoordinator({ db, effectWriters, now = () => 
           assignedAt: assignment.assignedAt, schemaVersion: 1,
         });
       }
-      const releasedCount = value.releasedCount + batch.length;
       if (releasedCount < plan.personIds.length) {
         transaction.update(ref, { releasedCount, updatedAt });
         return "COMMITTING";

@@ -62,7 +62,7 @@ test("IUX-11C0 materializa espejo simple, conserva fallback y falla cerrado", as
     await db.doc(`accountIdentities/${divergent.uid}`).set({ accountId: divergent.uid, primaryPersonId: divergentPersonId, state: "MIRRORED_SINGLE", identityRevision: 1, createdAt, updatedAt: createdAt, schemaVersion: 1 });
     await db.doc(`accountIdentities/${collision.uid}`).set({ accountId: collision.uid, primaryPersonId: "preexisting", state: "MIRRORED_SINGLE", identityRevision: 1, createdAt, updatedAt: createdAt, schemaVersion: 1 });
 
-    const created = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "ensureMyPerson", { firstName: "Nueva", lastName: "Ficha", contactEmail: fresh.email }, fresh.token);
+    const created = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "ensureMyPerson", { firstName: "Nueva", lastName: "Ficha" }, fresh.token);
     assert.equal(created.status, 200, JSON.stringify(created.body)); assert.equal(created.body.result.outcome, "created");
     const personId = created.body.result.person.personId;
     const identity = (await db.doc(`accountIdentities/${fresh.uid}`).get()).data();
@@ -88,15 +88,15 @@ test("IUX-11C0 materializa espejo simple, conserva fallback y falla cerrado", as
     assert.equal((await db.doc(`personIdentityAssignments/${otherPersonId}`).get()).exists, false);
 
     const identityBeforeRetry = (await db.doc(`accountIdentities/${fresh.uid}`).get()).updateTime.toMillis();
-    const retry = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "ensureMyPerson", { firstName: "Respuesta", lastName: "Perdida", contactEmail: "other@example.invalid" }, fresh.token);
+    const retry = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "ensureMyPerson", { firstName: "Respuesta", lastName: "Perdida" }, fresh.token);
     assert.equal(retry.status, 200, JSON.stringify(retry.body)); assert.equal(retry.body.result.outcome, "existing"); assert.equal(retry.body.result.person.personId, personId);
     assert.equal((await db.doc(`accountIdentities/${fresh.uid}`).get()).updateTime.toMillis(), identityBeforeRetry);
 
     const legacyRead = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "getMyPerson", {}, legacy.token);
-    const legacyEnsure = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "ensureMyPerson", { firstName: "Ignored", lastName: "Legacy", contactEmail: legacy.email }, legacy.token);
+    const legacyEnsure = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "ensureMyPerson", { firstName: "Ignored", lastName: "Legacy" }, legacy.token);
     assert.equal(legacyRead.status, 200, JSON.stringify(legacyRead.body)); assert.equal(legacyEnsure.body.result.outcome, "existing");
     assert.equal((await db.doc(`accountIdentities/${legacy.uid}`).get()).exists, false); assert.equal((await db.doc(`personIdentityAssignments/${legacyPersonId}`).get()).exists, false);
-    const emptyRead = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "getMyPerson", {}, empty.token); assert.deepEqual(emptyRead.body.result, { person: null });
+    const emptyRead = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "getMyPerson", {}, empty.token); assert.deepEqual(emptyRead.body.result, { person: null, accountEmail: empty.email });
     assert.equal((await db.doc(`accountIdentities/${empty.uid}`).get()).exists, false);
 
     const divergentRead = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "getMyPerson", {}, divergent.token);
@@ -104,7 +104,7 @@ test("IUX-11C0 materializa espejo simple, conserva fallback y falla cerrado", as
     assert.equal((await db.doc(`personIdentityAssignments/${divergentPersonId}`).get()).exists, false);
 
     const personsBeforeCollision = (await db.collection("personas").get()).size;
-    const rejectedCollision = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "ensureMyPerson", { firstName: "No", lastName: "Parcial", contactEmail: collision.email }, collision.token);
+    const rejectedCollision = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "ensureMyPerson", { firstName: "No", lastName: "Parcial" }, collision.token);
     assert.equal(reason(rejectedCollision), "PERSON_LINK_INCONSISTENT", JSON.stringify(rejectedCollision.body));
     assert.equal(Object.hasOwn((await db.doc(`users/${collision.uid}`).get()).data(), "personaId"), false);
     assert.equal((await db.collection("personas").get()).size, personsBeforeCollision);

@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useAuthContext } from "@/components/providers/AuthProvider";
 import {
   ensureMyPerson as ensureMyPersonRequest,
-  getMyPerson,
+  getMyPersonContext,
   getPersonErrorMessage,
   getPersonErrorReason,
 } from "@/services/personService";
@@ -18,6 +18,7 @@ type PersonState = {
   personStatus: PersonStatus;
   personAccountId: string | null;
   personError: string | null;
+  accountEmail: string | null;
   personOutcome: "created" | "existing" | null;
   savingPerson: boolean;
   ensureMyPerson: (input: EnsureMyPersonInput) => Promise<EnsureMyPersonResult>;
@@ -33,6 +34,7 @@ export function PersonProvider({ children }: { children: React.ReactNode }) {
   const [personStatus, setPersonStatus] = useState<PersonStatus>("idle");
   const [personAccountId, setPersonAccountId] = useState<string | null>(null);
   const [personError, setPersonError] = useState<string | null>(null);
+  const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const [personOutcome, setPersonOutcome] = useState<"created" | "existing" | null>(null);
   const [savingPerson, setSavingPerson] = useState(false);
   const [retryVersion, setRetryVersion] = useState(0);
@@ -47,8 +49,10 @@ export function PersonProvider({ children }: { children: React.ReactNode }) {
     setPersonStatus("loading");
     setPersonError(null);
     try {
-      const nextPerson = await getMyPerson();
+      const context = await getMyPersonContext();
       if (activeAccountId.current !== accountId || requestGeneration.current !== generation) return null;
+      const nextPerson = context.person;
+      setAccountEmail(context.accountEmail);
       setPerson(nextPerson);
       setPersonAccountId(accountId);
       setPersonOutcome(nextPerson ? "existing" : null);
@@ -57,6 +61,7 @@ export function PersonProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       if (activeAccountId.current !== accountId || requestGeneration.current !== generation) return null;
       setPerson(null);
+      setAccountEmail(null);
       setPersonAccountId(accountId);
       setPersonError(getPersonErrorMessage(error));
       const reason = getPersonErrorReason(error);
@@ -74,6 +79,7 @@ export function PersonProvider({ children }: { children: React.ReactNode }) {
       if (!active) return;
       setPersonAccountId(null);
       setPerson(null);
+      setAccountEmail(null);
       setPersonError(null);
       setPersonOutcome(null);
       setSavingPerson(false);
@@ -123,12 +129,13 @@ export function PersonProvider({ children }: { children: React.ReactNode }) {
     personStatus,
     personAccountId,
     personError,
+    accountEmail,
     personOutcome,
     savingPerson,
     ensureMyPerson,
     refreshMyPerson,
     retryPerson,
-  }), [ensureMyPerson, person, personAccountId, personError, personOutcome, personStatus, refreshMyPerson, retryPerson, savingPerson]);
+  }), [accountEmail, ensureMyPerson, person, personAccountId, personError, personOutcome, personStatus, refreshMyPerson, retryPerson, savingPerson]);
 
   return <PersonContext.Provider value={value}>{children}</PersonContext.Provider>;
 }

@@ -1,0 +1,30 @@
+{
+  "functions": {
+    "source": "functions",
+    "runtime": "nodejs20"
+  },
+  "emulators": {
+    "auth": {
+      "host": "0.0.0.0",
+      "port": 19209
+    },
+    "firestore": {
+      "host": "0.0.0.0",
+      "port": 18200
+    },
+    "functions": {
+      "host": "0.0.0.0",
+      "port": 15200
+    },
+    "ui": {
+      "enabled": true,
+      "host": "0.0.0.0",
+      "port": 14200
+    },
+    "singleProjectMode": true
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

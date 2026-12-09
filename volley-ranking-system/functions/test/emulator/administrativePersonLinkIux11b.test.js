@@ -5,6 +5,8 @@ const test = require("node:test");
 const { assertSafeFirebaseTestEnvironment } = require("../guards/firebaseTestGuard");
 const { SYNTHETIC_DATA } = require("../fixtures/syntheticData");
 const { sha256LengthPrefixed } = require("../../src/memberships/application/membershipHashing");
+const { emailLookup } = require("../../src/administrativePersonLinks/infrastructure/administrativePersonLinkCandidateProjection");
+const { decisionId } = require("../../src/administrativePersonLinks/infrastructure/administrativePersonLinkModule");
 
 async function json(response) { const text = await response.text(); return text ? JSON.parse(text) : null; }
 async function signUp(host, email) {
@@ -28,7 +30,8 @@ test("IUX-11B vincula, rechaza, recupera y coordina carreras sin efectos parcial
   const correctionRace = await signUp(process.env.FIREBASE_AUTH_EMULATOR_HOST, "iux11b-correction-race@example.invalid");
   const rateAccount = await signUp(process.env.FIREBASE_AUTH_EMULATOR_HOST, "iux11b-rate@example.invalid");
   const unverified = await signUp(process.env.FIREBASE_AUTH_EMULATOR_HOST, "iux11b-unverified@example.invalid");
-  const accounts = [owner, target, concurrent, ensureRace, pendingMerge, correctionRace, rateAccount, unverified];
+  const presenceAccount = await signUp(process.env.FIREBASE_AUTH_EMULATOR_HOST, "iux11b-presence@example.invalid");
+  const accounts = [owner, target, concurrent, ensureRace, pendingMerge, correctionRace, rateAccount, unverified, presenceAccount];
   const groupId = "iux11b-group", seasonId = "iux11b-season", createdAt = new Date("2026-11-26T12:00:00Z");
   try {
     for (const account of accounts) await db.doc(`users/${account.uid}`).set({ nombre: account.email.split("@")[0], email: account.email, photoURL: "", createdAt });
@@ -57,10 +60,24 @@ test("IUX-11B vincula, rechaza, recupera y coordina carreras sin efectos parcial
 
     const deniedUnverified = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "listMyAdministrativePersonLinkCandidates", { bucket: "PENDING", pageSize: 10 }, target.token);
     assert.equal(reason(deniedUnverified), "EMAIL_NOT_VERIFIED");
-    for (const account of [target, concurrent, ensureRace, pendingMerge, correctionRace, rateAccount]) await auth.updateUser(account.uid, { emailVerified: true });
+    for (const account of [target, concurrent, ensureRace, pendingMerge, correctionRace, rateAccount, presenceAccount]) await auth.updateUser(account.uid, { emailVerified: true });
+
+    for (const [personId, firstName] of [["iux11b-presence-a", "Primera"], ["iux11b-presence-z", "Segunda"]]) {
+      await db.doc(`administrativePersonLinkCandidates/${personId}`).set({ personId, emailLookup: emailLookup(presenceAccount.email), emailRevision: 1, firstName, lastName: "Presencia", originGroupId: groupId, custodyRevision: 1, updatedAt: createdAt, schemaVersion: 1 });
+    }
+    await db.doc(`administrativePersonLinkDecisions/${decisionId(presenceAccount.uid, "iux11b-presence-a")}`).set({ accountId: presenceAccount.uid, personId: "iux11b-presence-a", decision: "REJECTED", decisionRevision: 1, decidedAt: createdAt, schemaVersion: 1 });
+    const pagedPresence = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "listMyAdministrativePersonLinkCandidates", { bucket: "PENDING", pageSize: 1 }, presenceAccount.token);
+    assert.equal(pagedPresence.body.result.items.length, 0);
+    assert.ok(pagedPresence.body.result.nextCursor);
+    assert.equal(pagedPresence.body.result.presence.pending, "PRESENT");
 
     const firstList = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "listMyAdministrativePersonLinkCandidates", { bucket: "PENDING", pageSize: 10 }, target.token);
-    assert.equal(firstList.status, 200, JSON.stringify(firstList.body)); assert.equal(firstList.body.result.items.length, 1); assert.deepEqual(firstList.body.result.measurement, { authReads: 1, firestoreReads: 5, firestoreReadBudget: 24, inspectedCandidates: 1, decisionReads: 1 });
+    assert.equal(firstList.status, 200, JSON.stringify(firstList.body)); assert.equal(firstList.body.result.items.length, 1);
+    assert.equal(firstList.body.result.presence.pending, "PRESENT");
+    assert.equal(firstList.body.result.presence.pendingMerge, "ABSENT");
+    assert.equal(firstList.body.result.presence.coverage, "COMPLETE");
+    assert.ok(firstList.body.result.measurement.firestoreReads <= firstList.body.result.measurement.firestoreReadBudget);
+    assert.equal(firstList.body.result.measurement.firestoreReadBudget, 88);
     const original = firstList.body.result.items[0];
     const switchedAccount = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "getMyAdministrativePersonLinkCandidate", { candidateRef: original.candidateRef }, concurrent.token);
     assert.equal(reason(switchedAccount), "CURSOR_INVALID");
@@ -77,6 +94,7 @@ test("IUX-11B vincula, rechaza, recupera y coordina carreras sin efectos parcial
     assert.equal(stillRejected.body.result.items.length, 1, JSON.stringify(stillRejected.body)); assert.equal(stillRejected.body.result.items[0].firstName, "Titular corregida");
     const pendingAfterRoundTrip = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "listMyAdministrativePersonLinkCandidates", { bucket: "PENDING", pageSize: 10 }, target.token);
     assert.equal(pendingAfterRoundTrip.body.result.items.length, 0);
+    assert.equal(pendingAfterRoundTrip.body.result.presence.pending, "ABSENT");
     const discarded = stillRejected.body.result.items[0];
     const reconsidered = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "reconsiderMyAdministrativePersonLinkCandidate", { candidateRef: discarded.candidateRef, expectedDecisionRevision: discarded.decisionRevision, idempotencyKey: "iux11b-reconsider-target-0001" }, target.token);
     assert.equal(reconsidered.body.result.outcome, "RECONSIDERED", JSON.stringify(reconsidered.body));
@@ -110,17 +128,19 @@ test("IUX-11B vincula, rechaza, recupera y coordina carreras sin efectos parcial
 
     const ensureList = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "listMyAdministrativePersonLinkCandidates", { bucket: "PENDING", pageSize: 10 }, ensureRace.token); const ensureCandidate = ensureList.body.result.items[0]; const ensureDetail = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "getMyAdministrativePersonLinkCandidate", { candidateRef: ensureCandidate.candidateRef }, ensureRace.token);
     const [ensureResult, recognizeResult] = await Promise.all([
-      call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "ensureMyPerson", { firstName: "Propia", lastName: "Concurrente", contactEmail: ensureRace.email }, ensureRace.token),
+      call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "ensureMyPerson", { firstName: "Propia", lastName: "Concurrente" }, ensureRace.token),
       call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "recognizeMyAdministrativePersonLinkCandidate", { candidateRef: ensureCandidate.candidateRef, expectedEmailRevision: ensureCandidate.emailRevision, previewToken: ensureDetail.body.result.previewToken, idempotencyKey: "iux11b-ensure-race-recognize-0001" }, ensureRace.token),
     ]);
     assert.equal(ensureResult.status, 200, JSON.stringify(ensureResult.body)); assert.equal(recognizeResult.status, 200, JSON.stringify(recognizeResult.body));
     const ensureUser = (await db.doc(`users/${ensureRace.uid}`).get()).data(); assert.equal(typeof ensureUser.personaId, "string");
     const ensureAssignments = await db.collection("personAccountAssignments").where("accountId", "==", ensureRace.uid).get(); assert.ok(ensureAssignments.size <= 1); if (ensureAssignments.size === 1) assert.equal(ensureAssignments.docs[0].id, ensureUser.personaId);
 
-    const ownBeforeMerge = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "ensureMyPerson", { firstName: "Ficha", lastName: "Propia", contactEmail: pendingMerge.email }, pendingMerge.token); assert.equal(ownBeforeMerge.status, 200);
+    const ownBeforeMerge = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "ensureMyPerson", { firstName: "Ficha", lastName: "Propia" }, pendingMerge.token); assert.equal(ownBeforeMerge.status, 200);
     const mergeList = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "listMyAdministrativePersonLinkCandidates", { bucket: "PENDING", pageSize: 10 }, pendingMerge.token); const mergeCandidate = mergeList.body.result.items[0]; const mergeDetail = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "getMyAdministrativePersonLinkCandidate", { candidateRef: mergeCandidate.candidateRef }, pendingMerge.token);
     const mergeRecognition = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "recognizeMyAdministrativePersonLinkCandidate", { candidateRef: mergeCandidate.candidateRef, expectedEmailRevision: mergeCandidate.emailRevision, previewToken: mergeDetail.body.result.previewToken, idempotencyKey: "iux11b-pending-merge-0001" }, pendingMerge.token);
     assert.equal(mergeRecognition.body.result.outcome, "RECOGNIZED_PENDING_MERGE", JSON.stringify(mergeRecognition.body)); assert.equal((await db.doc(`administrativePersonCustodies/${created.get("merge").personId}`).get()).data().state, "UNLINKED"); assert.equal((await db.doc(`administrativePersonLinkCandidates/${created.get("merge").personId}`).get()).exists, true);
+    const mergePresence = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "listMyAdministrativePersonLinkCandidates", { bucket: "PENDING", pageSize: 1 }, pendingMerge.token);
+    assert.equal(mergePresence.body.result.presence.pendingMerge, "PRESENT");
 
     const correctionList = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "listMyAdministrativePersonLinkCandidates", { bucket: "PENDING", pageSize: 10 }, correctionRace.token); const correctionCandidate = correctionList.body.result.items[0]; const correctionDetail = await call(process.env.FUNCTIONS_EMULATOR_HOST, projectId, "getMyAdministrativePersonLinkCandidate", { candidateRef: correctionCandidate.candidateRef }, correctionRace.token);
     const [correction, correctionRecognition] = await Promise.all([

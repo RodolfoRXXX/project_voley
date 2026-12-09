@@ -22,7 +22,7 @@ function assertExactPayload(data, expectedKeys) {
 }
 
 function assertEnsurePayload(data) {
-  assertExactPayload(data, ["firstName", "lastName", "contactEmail"]);
+  assertExactPayload(data, ["firstName", "lastName"]);
 }
 
 function assertEmptyPayload(data) {

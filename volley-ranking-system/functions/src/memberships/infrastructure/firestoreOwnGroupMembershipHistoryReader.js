@@ -32,9 +32,10 @@ function sameTimestamp(left, right) {
 function createFirestoreOwnGroupMembershipHistoryReader({ db, personCapability, contextCapability, onMetrics = () => {} }) {
   if (!db || !personCapability || !contextCapability) throw new TypeError("Own Membership history reader dependencies are required");
 
-  function queryFor({ personId, pageSize, position }) {
+  function queryFor({ personId, personIds = null, pageSize, position }) {
+    const subjects = personIds || [personId];
     let query = db.collection("memberships")
-      .where("personId", "==", personId)
+      .where("personId", subjects.length === 1 ? "==" : "in", subjects.length === 1 ? subjects[0] : subjects)
       .where("estado", "==", "finalizada")
       .orderBy("fechaEgreso", "desc")
       .orderBy(FieldPath.documentId(), "desc");
@@ -47,9 +48,9 @@ function createFirestoreOwnGroupMembershipHistoryReader({ db, personCapability, 
     return query.limit(pageSize + 1);
   }
 
-  function hydrateRoot(snapshot, personId) {
+  function hydrateRoot(snapshot, personId, personIds = null) {
     const membership = hydrateMembership(snapshot.id, snapshot.data());
-    if (membership.personId !== personId) throw new InvalidMembershipStateError("Membership belongs to another Person");
+    if (!(personIds || [personId]).includes(membership.personId)) throw new InvalidMembershipStateError("Membership belongs to another Person");
     return membership;
   }
 
@@ -60,13 +61,13 @@ function createFirestoreOwnGroupMembershipHistoryReader({ db, personCapability, 
     return result.personId;
   }
 
-  async function requireAnchor(transaction, personId, position, metrics) {
+  async function requireAnchor(transaction, personId, personIds, position, metrics) {
     if (!position) return;
     metrics.anchor = 1;
     const snapshot = await transaction.get(db.collection("memberships").doc(position.membershipId));
     if (!snapshot.exists) throw new MembershipCursorStaleError();
     try {
-      const membership = hydrateRoot(snapshot, personId);
+      const membership = hydrateRoot(snapshot, personId, personIds);
       if (membership.estado !== "finalizada" || !sameTimestamp(membership.fechaEgreso, position.lastFechaEgreso)) throw new MembershipCursorStaleError();
     } catch (error) {
       if (error instanceof MembershipCursorStaleError) throw error;
@@ -111,22 +112,42 @@ function createFirestoreOwnGroupMembershipHistoryReader({ db, personCapability, 
     return boundaries;
   }
 
+  async function readFinalizationReasons(transaction, memberships, metrics) {
+    const ids = memberships.map((membership) => membership.membershipId);
+    if (!ids.length) return new Map();
+    const snapshot = await transaction.get(db.collection("identityMergeEffectReceipts").where("targetId", "in", ids));
+    metrics.finalizationReasons = snapshot.size;
+    const reasons = new Map();
+    for (const document of snapshot.docs) {
+      const value = document.data();
+      if (value.effectKind !== "MEMBERSHIP") continue;
+      if (!ids.includes(value.targetId) || value.outcome !== "PROFILE_MERGE_FINALIZED"
+        || value.publicReason !== "Fusión de fichas" || value.schemaVersion !== 1
+        || reasons.has(value.targetId)) {
+        throw new InvalidMembershipStateError("Membership finalization receipt is incompatible");
+      }
+      reasons.set(value.targetId, "PROFILE_MERGE");
+    }
+    return reasons;
+  }
+
   return Object.freeze({
-    async listPage({ userId, pageSize, cursor }) {
-      const metrics = { attempts: 0, authority: 0, anchor: 0, roots: 0, periods: 0, groups: 0, seasons: 0, lineage: 0, writes: 0, total: 0 };
+    async listPage({ userId, pageSize, cursor, identityPersonIds = null }) {
+      const metrics = { attempts: 0, authority: 0, anchor: 0, roots: 0, periods: 0, finalizationReasons: 0, groups: 0, seasons: 0, lineage: 0, writes: 0, total: 0 };
       try {
         const result = await db.runTransaction(async (transaction) => {
           metrics.attempts += 1;
-          const authority = await personCapability.resolve({ unitOfWork: transaction, userId });
-          metrics.authority = authority.reads;
-          const personId = requireAuthority(authority);
+          const authority = identityPersonIds ? null : await personCapability.resolve({ unitOfWork: transaction, userId });
+          metrics.authority = authority?.reads || 0;
+          const personId = identityPersonIds ? `identity:${userId}` : requireAuthority(authority);
           const position = cursor ? decodeOwnGroupMembershipHistoryCursor(cursor, { uid: userId, personId }) : null;
-          await requireAnchor(transaction, personId, position, metrics);
-          const snapshot = await transaction.get(queryFor({ personId, pageSize, position }));
+          await requireAnchor(transaction, personId, identityPersonIds, position, metrics);
+          const snapshot = await transaction.get(queryFor({ personId, personIds: identityPersonIds, pageSize, position }));
           metrics.roots = snapshot.docs.length;
-          const roots = snapshot.docs.map((document) => hydrateRoot(document, personId));
+          const roots = snapshot.docs.map((document) => hydrateRoot(document, personId, identityPersonIds));
           const delivered = roots.slice(0, pageSize);
           const periodBoundaries = await readPeriods(transaction, delivered, metrics);
+          const finalizationReasons = await readFinalizationReasons(transaction, delivered, metrics);
           const groupIds = [...new Set(delivered.map((membership) => membership.groupId))];
           const seasonIds = [...new Set(delivered.map((membership) => membership.seasonId))];
           const contexts = await contextCapability.getMany({ unitOfWork: transaction, groupIds, seasonIds });
@@ -140,7 +161,8 @@ function createFirestoreOwnGroupMembershipHistoryReader({ db, personCapability, 
               throw new InvalidMembershipStateError("Membership external context is incompatible");
             }
             const period = periodBoundaries.get(membership.membershipId);
-            return Object.freeze({ membership, group, season, validityPeriodCount: period.count, visibleStartedAt: period.startedAt, visibleEndedAt: period.endedAt });
+            return Object.freeze({ membership, group, season, validityPeriodCount: period.count, visibleStartedAt: period.startedAt, visibleEndedAt: period.endedAt,
+              ...(finalizationReasons.has(membership.membershipId) ? { finalizationReason: finalizationReasons.get(membership.membershipId) } : {}) });
           });
           const last = delivered.at(-1);
           return Object.freeze({
@@ -150,13 +172,13 @@ function createFirestoreOwnGroupMembershipHistoryReader({ db, personCapability, 
             cursorAnchor: last ? Object.freeze({ lastFechaEgreso: last.fechaEgreso, membershipId: last.membershipId }) : null,
           });
         }, { readOnly: true });
-        metrics.total = metrics.authority + metrics.anchor + metrics.roots + metrics.periods + metrics.groups + metrics.seasons;
-        const ceiling = cursor ? 104 : 103;
+        metrics.total = metrics.authority + metrics.anchor + metrics.roots + metrics.periods + metrics.finalizationReasons + metrics.groups + metrics.seasons;
+        const ceiling = cursor ? 124 : 123;
         if (metrics.attempts !== 1 || metrics.total > ceiling) throw new MembershipInternalError();
         onMetrics(Object.freeze({ ...metrics }));
         return result;
       } catch (error) {
-        metrics.total = metrics.authority + metrics.anchor + metrics.roots + metrics.periods + metrics.groups + metrics.seasons;
+        metrics.total = metrics.authority + metrics.anchor + metrics.roots + metrics.periods + metrics.finalizationReasons + metrics.groups + metrics.seasons;
         onMetrics(Object.freeze({ ...metrics }));
         if (error instanceof MembershipError) throw error;
         if (error instanceof InvalidMembershipStateError || error instanceof InvalidMembershipValidityPeriodError

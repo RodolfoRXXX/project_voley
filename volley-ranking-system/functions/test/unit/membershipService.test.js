@@ -233,6 +233,25 @@ test("listado propio compone DTO exacto y excluye temporada no coincidente", asy
   assert.equal(calls.filter((call) => Array.isArray(call) && call[0] === "integrity").length, 2);
 });
 
+test("C4A conserva lectura 1..N fuera del adaptador demo sin consultar servicios remotos", async () => {
+  let readerInput;
+  const { service } = setup({
+    identitySubjectAuthorization: {
+      async listAssignedPersons() {
+        return { status: "READY", coverage: "COMPLETE", identityRevision: 4,
+          items: [{ personId: "person-1", state: "ACTIVE" }, { personId: "person-2", state: "ACTIVE" }] };
+      },
+    },
+    myCurrentGroupMembershipsReader: {
+      async listPage(input) { readerInput = input; return { candidates: [], hasLookahead: false, cursorAnchor: null }; },
+      async requireIntegrity() { throw new Error("no candidates expected"); },
+    },
+  });
+  const result = await service.listMyCurrentGroupMemberships({ userId: "uid" }, { pageSize: 20 });
+  assert.deepEqual(readerInput.personIds, ["person-1", "person-2"]);
+  assert.deepEqual(result, { items: [], nextCursor: null });
+});
+
 test("PERSON_REQUIRED ocurre antes del reader de Membresías", async () => {
   const { service, calls } = setup({ selfPersonContext: { async getForUser() { calls.push("person"); return null; } } });
   await assert.rejects(() => service.listMyCurrentGroupMemberships({ userId: "uid" }, { pageSize: 20 }), MembershipPersonRequiredError);

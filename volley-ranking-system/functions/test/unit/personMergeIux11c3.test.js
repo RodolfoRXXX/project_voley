@@ -21,15 +21,17 @@ test("IUX-11C3 cierra contratos de prepare, preview, confirmación y resultado",
   assert.throws(() => validateConfirm({ ...confirm, unexpected: true }));
 });
 
-test("IUX-11C3 queda apagado por defecto y la UI no muestra códigos técnicos", () => {
+test("IUX-11C3/C4A queda apagado para inicios y la UI no muestra códigos técnicos", () => {
   const root = path.resolve(__dirname, "../../..");
   const moduleSource = fs.readFileSync(path.join(root, "functions/src/accountIdentities/infrastructure/personMergeModule.js"), "utf8");
   const ui = fs.readFileSync(path.join(root, "../volley-ranking-frontend/src/components/person/PersonMergeWizard.tsx"), "utf8");
   const entry = fs.readFileSync(path.join(root, "../volley-ranking-frontend/src/components/person/AdministrativePersonLinkingSection.tsx"), "utf8");
   const service = fs.readFileSync(path.join(root, "../volley-ranking-frontend/src/services/personMergeService.ts"), "utf8");
   const rules = fs.readFileSync(path.join(root, "firestore.rules"), "utf8");
-  assert.match(moduleSource, /ENABLE_IUX11C_MERGE !== "true"/);
-  assert.match(entry, /NEXT_PUBLIC_ENABLE_IUX11C_MERGE/);
+  assert.match(moduleSource, /newMergeAdmission/);
+  assert.doesNotMatch(entry, /NEXT_PUBLIC_ENABLE_IUX11C_MERGE/);
+  assert.match(entry, /mergeAvailability === "RECOVERY_ONLY"/);
+  assert.match(entry, /mergeAvailability === "NEW_ALLOWED"/);
   assert.match(ui, /aria-modal="true"/);
   assert.doesNotMatch(ui, /MANIFEST_STALE|INCOMPATIBLE_STATE|PREVIEW_EXPIRED/);
   assert.match(service, /Los datos cambiaron/);
@@ -40,7 +42,7 @@ test("IUX-11C3 queda apagado por defecto y la UI no muestra códigos técnicos",
   assert.match(ui, /allPagesReviewed/);
   assert.match(ui, /Consulta de econom/);
   assert.doesNotMatch(ui, /MembresÃ­a ancla|asuntos propios/);
-  for (const collection of ["personMergeManifests", "personMergeConfirmations", "personMergeEvidence"]) {
+  for (const collection of ["personMergeManifests", "personMergeConfirmations", "personMergeEvidence", "iux11MergeRolloutAccounts"]) {
     assert.match(rules, new RegExp(`match /${collection}/\\{[^}]+\\} \\{ allow read, write: if false; \\}`));
   }
   assert.match(rules, /match \/personMergeManifests\/\{manifestId\}\/\{document=\*\*\} \{ allow read, write: if false; \}/);

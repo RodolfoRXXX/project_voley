@@ -6,6 +6,7 @@ const { admin, db } = require("../../firebase");
 const { sha256LengthPrefixed } = require("../../memberships/application/membershipHashing");
 const { IdentityIncompatibleStateError } = require("../../accountIdentities/domain/accountIdentity");
 const { createFirestoreAccountIdentityStore } = require("../../accountIdentities/infrastructure/firestoreAccountIdentityStore");
+const { createIdentityMergeActivationPolicy } = require("../../accountIdentities/application/identityMergeActivationPolicy");
 const {
   emailLookup,
   isEmulator,
@@ -35,6 +36,7 @@ const refs = {
   directory: db.collection("discoverablePersonDirectory"),
 };
 const accountIdentityStore = createFirestoreAccountIdentityStore({ db });
+const mergeActivationPolicy = createIdentityMergeActivationPolicy({ db });
 
 function requireEnabled() { if (!linkingEnabled()) throw new AdministrativePersonLinkError("FEATURE_DISABLED"); }
 function cursorSecret() {
@@ -154,8 +156,9 @@ async function detail({ actorUserId, input }) {
     const credentialSnapshot = await transaction.get(refs.credentials.doc(actorUserId)); const credential = credentialPlan(credentialSnapshot, actorUserId, accreditation, now);
     const rate = await readRate(transaction, actorUserId, "DETAIL_MINUTE", 12, 60000, nowMs);
     const current = await readCurrentCandidate(transaction, actorUserId, input.candidateRef, accreditation, credential);
-    const [person, custody, decision, group, membershipQuery] = await Promise.all([
+    const [person, custody, decision, group, membershipQuery, admission] = await Promise.all([
       transaction.get(refs.people.doc(current.reference.personId)), transaction.get(refs.custodies.doc(current.reference.personId)), transaction.get(refs.decisions.doc(decisionId(actorUserId, current.reference.personId))), transaction.get(refs.groups.doc(current.candidate.originGroupId)), transaction.get(refs.memberships.where("personId", "==", current.reference.personId).orderBy("fechaIngreso", "desc").limit(1)),
+      mergeActivationPolicy.newMergeAdmission({ accountId: actorUserId, unitOfWork: transaction }),
     ]);
     const decisionValue = decision.exists ? decision.data() : null;
     const ordinaryReview = custody.exists && custody.data().state === "UNLINKED" && decisionValue?.decision !== "MERGE_IN_PROGRESS";
@@ -167,7 +170,11 @@ async function detail({ actorUserId, input }) {
     const membership = membershipQuery.docs[0]; let season = null;
     if (membership?.data()?.seasonId) season = await transaction.get(refs.seasons.doc(membership.data().seasonId));
     credential.commit(transaction); rate();
-    return Object.freeze({ candidate: Object.freeze({ candidateRef: input.candidateRef, firstName: person.data().nombre, lastName: person.data().apellido, maskedEmail: maskEmail(accreditation.email), originGroup: Object.freeze({ groupId: group.id, name: group.exists ? (group.data().nombre || "Grupo") : "Grupo no disponible", archived: group.exists && group.data().estado === "archivado" }), participation: membership ? Object.freeze({ membershipId: membership.id, status: membership.data().estado, seasonId: membership.data().seasonId, seasonName: season?.exists ? season.data().nombre : null, seasonStatus: season?.exists ? season.data().estado : null }) : null, emailRevision: current.candidate.emailRevision, decision: decisionValue?.decision || null, decisionRevision: decisionValue?.decisionRevision || 0, mergeInProgress: mergeRecovery }), previewToken: encode({ kind: "PREVIEW", actorUserId, personId: current.reference.personId, candidateEmailRevision: current.candidate.emailRevision, accountEmailRevision: credential.emailRevision, expiresAt: Date.now() + 600000 }), measurement: Object.freeze({ authReads: 1, firestoreReads: season ? 9 : 8, firestoreReadBudget: 9 }) });
+    const mergeAvailability = mergeRecovery ? "RECOVERY_ONLY"
+      : decisionValue?.decision === "RECOGNIZED_PENDING_MERGE" && admission.decision === "ALLOW" ? "NEW_ALLOWED"
+        : "NEW_DISABLED";
+    const baseReads = season ? 9 : 8;
+    return Object.freeze({ candidate: Object.freeze({ candidateRef: input.candidateRef, firstName: person.data().nombre, lastName: person.data().apellido, maskedEmail: maskEmail(accreditation.email), originGroup: Object.freeze({ groupId: group.id, name: group.exists ? (group.data().nombre || "Grupo") : "Grupo no disponible", archived: group.exists && group.data().estado === "archivado" }), participation: membership ? Object.freeze({ membershipId: membership.id, status: membership.data().estado, seasonId: membership.data().seasonId, seasonName: season?.exists ? season.data().nombre : null, seasonStatus: season?.exists ? season.data().estado : null }) : null, emailRevision: current.candidate.emailRevision, decision: decisionValue?.decision || null, decisionRevision: decisionValue?.decisionRevision || 0, mergeInProgress: mergeRecovery, mergeAvailability }), previewToken: encode({ kind: "PREVIEW", actorUserId, personId: current.reference.personId, candidateEmailRevision: current.candidate.emailRevision, accountEmailRevision: credential.emailRevision, expiresAt: Date.now() + 600000 }), measurement: Object.freeze({ authReads: 1, firestoreReads: baseReads + admission.reads, firestoreReadBudget: 10, cohortReads: admission.reads }) });
   });
 }
 

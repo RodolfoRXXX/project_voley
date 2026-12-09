@@ -45,6 +45,7 @@ async function main(argv = process.argv.slice(2), env = process.env) {
   await Promise.all([upsertAuth(admin, accountId, email), upsertAuth(admin, ownerId, ownerEmail)]);
   await Promise.all([
     db.doc(`users/${accountId}`).set({ nombre: "Cuenta C3", email, photoURL: "", personaId: p1, createdAt: at }),
+    db.doc(`iux11MergeRolloutAccounts/${accountId}`).set({ accountId, enabled: true, environment: projectId, revision: 1, schemaVersion: 1 }),
     db.doc(`users/${ownerId}`).set({ nombre: "Owner C3", email: ownerEmail, photoURL: "", createdAt: at }),
     db.doc(`personas/${p1}`).set({ nombre: "Ana", apellido: "Principal", emailContacto: email, createdAt: at }),
     db.doc(`personas/${p2}`).set({ nombre: "Bea", apellido: "Histórica", emailContacto: email, createdAt: at }),

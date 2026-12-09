@@ -73,7 +73,7 @@ function createFirestoreTreasuryStore({ db, now = () => Timestamp.now(), testHoo
       if (activation.status !== "READY") throw new TreasuryMembershipNotEligibleError();
       const season = await membership.requireOpenSeasonContext({ unitOfWork: transaction, groupId: input.groupId, seasonId: activation.seasonId });
       if (season.status !== "OPEN") throw new TreasuryOpenSeasonError();
-      const target = await identity.resolveUniqueAccountForPerson({ unitOfWork: transaction, personId: activation.personId });
+      const target = await identity.resolveEffectiveAccountForPerson({ unitOfWork: transaction, personId: activation.personId });
       if (target.status !== "READY") throw new TreasuryTargetAccountLinkError();
       const person = await presentation.get(transaction, activation.personId);
       const receiptRef = receipts.doc(rid); const receipt = hydrateReceipt(await transaction.get(receiptRef));

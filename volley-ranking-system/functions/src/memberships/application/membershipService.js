@@ -218,7 +218,7 @@ function createMembershipService({ selfAccountReader, selfPersonContext, ownedGr
       const userId = requireActor(identity);
       await requireAccount(userId);
       const person = await requirePerson(userId);
-      const { assignedPersonIds } = require("../../accountIdentities/application/demoConsolidatedReads");
+      const { assignedPersonIds } = require("../../accountIdentities/application/effectiveIdentityAccess");
       const identityPersonIds = identitySubjectAuthorization
         ? await assignedPersonIds({ identityAuthorization: identitySubjectAuthorization, accountId: userId })
         : null;
@@ -259,7 +259,7 @@ function createMembershipService({ selfAccountReader, selfPersonContext, ownedGr
       const person = await atStage(operation, "person", () => requirePerson(userId));
       if (!myCurrentGroupMembershipsReader || !memberGroupContext) throw new MembershipDependencyUnavailableError();
       try {
-        const { assignedPersonIds } = require("../../accountIdentities/application/demoConsolidatedReads");
+        const { assignedPersonIds } = require("../../accountIdentities/application/effectiveIdentityAccess");
         const identityPersonIds = identitySubjectAuthorization
           ? await assignedPersonIds({ identityAuthorization: identitySubjectAuthorization, accountId: userId })
           : null;
@@ -340,7 +340,7 @@ function createMembershipService({ selfAccountReader, selfPersonContext, ownedGr
       const userId = requireActor(identity);
       if (!ownGroupMembershipHistoryReader) throw new MembershipDependencyUnavailableError();
       try {
-        const { assignedPersonIds } = require("../../accountIdentities/application/demoConsolidatedReads");
+        const { assignedPersonIds } = require("../../accountIdentities/application/effectiveIdentityAccess");
         const identityPersonIds = identitySubjectAuthorization
           ? await assignedPersonIds({ identityAuthorization: identitySubjectAuthorization, accountId: userId })
           : null;

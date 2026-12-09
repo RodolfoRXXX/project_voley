@@ -30,6 +30,7 @@ export type AdministrativePersonLinkDetail = {
   decision: "REJECTED" | "RECOGNIZED_PENDING_MERGE" | "MERGE_IN_PROGRESS" | "MERGED" | "ADOPTED" | null;
   decisionRevision: number;
   mergeInProgress?: boolean;
+  mergeAvailability: "NEW_DISABLED" | "NEW_ALLOWED" | "RECOVERY_ONLY" | "CONSOLIDATED";
 };
 
 export type AdministrativePersonLinkCommandResult = {

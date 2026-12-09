@@ -37,6 +37,7 @@ async function main(argv = process.argv.slice(2), env = process.env) {
   const person = (firstName, lastName, email) => ({ nombre: firstName, apellido: lastName, emailContacto: email, createdAt: at });
   await Promise.all([
     db.doc(`users/${actors.candidate.uid}`).create(user(actors.candidate)), db.doc(`users/${actors.empty.uid}`).create(user(actors.empty)),
+    db.doc(`iux11MergeRolloutAccounts/${actors.recognized.uid}`).create({ accountId: actors.recognized.uid, enabled: true, environment: projectId, revision: 1, schemaVersion: 1 }),
     db.doc(`users/${actors.recognized.uid}`).create(user(actors.recognized, ids.recognizedPrimary)), db.doc(`users/${actors.join.uid}`).create(user(actors.join, ids.joinPerson)),
     db.doc(`users/${actors.inconsistent.uid}`).create(user(actors.inconsistent, ids.missingPerson)), db.doc(`users/${actors.owner.uid}`).create(user(actors.owner, ids.ownerPerson)),
     db.doc(`personas/${ids.suggested}`).create(person("Sofía", "Sugerida", actors.candidate.email)),

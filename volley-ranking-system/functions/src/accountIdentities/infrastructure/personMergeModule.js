@@ -13,7 +13,7 @@ const { createTreasuryMembershipAuthorizationCapability } = require("../../membe
 const { createFirestoreIdentityMergeEffectWriters } = require("./firestoreIdentityMergeEffectWriters");
 const { createFirestorePersonMergeCoordinator } = require("./firestorePersonMergeCoordinator");
 const { digest, stable, validId } = require("../domain/personMerge");
-const { enabled: demoConsolidatedReadsEnabled } = require("../application/demoConsolidatedReads");
+const { createIdentityMergeActivationPolicy } = require("../application/identityMergeActivationPolicy");
 
 const PREVIEW_MS = 24 * 60 * 60 * 1000;
 const COORDINATION_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -44,9 +44,6 @@ const refs = {
   seasons: db.collection("seasons"),
 };
 
-function requireEnabled() {
-  if (process.env.ENABLE_IUX11C_MERGE !== "true") throw new PersonMergeError("FEATURE_DISABLED");
-}
 function secret() {
   if (process.env.IUX11C_CURSOR_SECRET) return process.env.IUX11C_CURSOR_SECRET;
   if (isEmulator()) return "iux11c-local-cursor-secret-not-for-production";
@@ -303,7 +300,6 @@ async function currentSourceRecords(records, actorUserId, personIds) {
 }
 
 async function prepare({ actorUserId, input }) {
-  requireEnabled();
   const candidateReference = decodeCandidateReference({ actorUserId, candidateRef: input.candidateRef });
   if (candidateReference.candidateEmailRevision !== input.expectedEmailRevision) throw new PersonMergeError("MANIFEST_STALE");
   const manifestId = digest(["iux11c3-manifest", actorUserId, input.idempotencyKey]);
@@ -315,6 +311,8 @@ async function prepare({ actorUserId, input }) {
     if (existing.data().state !== "PREPARED") throw new PersonMergeError("MANIFEST_STALE");
     return publicManifest(existing.data(), actorUserId, manifestId, true);
   }
+  const admission = await activationPolicy.newMergeAdmission({ accountId: actorUserId });
+  if (admission.decision !== "ALLOW") throw new PersonMergeError("FEATURE_DISABLED");
   const accreditation = await verifiedEmail(actorUserId);
   const [user, identity, credential, candidate, custody, decision, candidateAssignment] = await Promise.all([
     refs.users.doc(actorUserId).get(), refs.identities.doc(actorUserId).get(), refs.credentials.doc(actorUserId).get(),
@@ -364,7 +362,7 @@ function publicManifest(value, actorUserId, manifestId, recovered) {
 }
 
 async function preview({ actorUserId, input }) {
-  requireEnabled(); const reference = decode(input.mergeRef, "MERGE", actorUserId);
+  const reference = decode(input.mergeRef, "MERGE", actorUserId);
   const snapshot = await refs.manifests.doc(reference.manifestId).get();
   if (!snapshot.exists || snapshot.data().accountId !== actorUserId) throw new PersonMergeError("NOT_FOUND");
   const manifest = snapshot.data();
@@ -424,40 +422,34 @@ async function commitGuard({ transaction, plan, operationRef: operationId, commi
   const [custody, decision] = await transaction.getAll(custodyRef, decisionRef);
   if (!custody.exists || custody.data().state !== "MERGING" || custody.data().activeMergeId !== operationId
     || !decision.exists || decision.data().decision !== "MERGE_IN_PROGRESS" || decision.data().activeMergeId !== operationId) throw new PersonMergeError("INCOMPATIBLE_STATE");
-  let rosterEntries = [];
-  let primaryPresentation = null;
-  if (demoConsolidatedReadsEnabled()) {
-    const primarySnapshot = await transaction.get(refs.people.doc(plan.primaryPersonId));
-    if (!primarySnapshot.exists || typeof primarySnapshot.data()?.nombre !== "string" || typeof primarySnapshot.data()?.apellido !== "string") {
-      throw new PersonMergeError("INCOMPATIBLE_STATE");
-    }
-    primaryPresentation = { firstName: primarySnapshot.data().nombre, lastName: primarySnapshot.data().apellido };
-    const activeMemberships = [];
-    for (const personId of plan.personIds) {
-      const snapshot = await transaction.get(db.collection("memberships").where("personId", "==", personId));
-      activeMemberships.push(...snapshot.docs.filter((document) => document.data()?.estado === "activa"));
-    }
-    const entryRefs = activeMemberships.map((document) => {
-      const membership = document.data();
-      return db.collection("activeRosterSearchEntries").doc(searchProjectionEntryId(membership.groupId, membership.seasonId, document.id));
-    });
-    const entrySnapshots = entryRefs.length ? await transaction.getAll(...entryRefs) : [];
-    rosterEntries = entrySnapshots.filter((snapshot) => snapshot.exists);
+  const primarySnapshot = await transaction.get(refs.people.doc(plan.primaryPersonId));
+  if (!primarySnapshot.exists || typeof primarySnapshot.data()?.nombre !== "string" || typeof primarySnapshot.data()?.apellido !== "string") {
+    throw new PersonMergeError("INCOMPATIBLE_STATE");
   }
+  const primaryPresentation = { firstName: primarySnapshot.data().nombre, lastName: primarySnapshot.data().apellido };
+  const activeMemberships = [];
+  for (const personId of plan.personIds) {
+    const snapshot = await transaction.get(db.collection("memberships").where("personId", "==", personId));
+    activeMemberships.push(...snapshot.docs.filter((document) => document.data()?.estado === "activa"));
+  }
+  const entryRefs = activeMemberships.map((document) => {
+    const membership = document.data();
+    return db.collection("activeRosterSearchEntries").doc(searchProjectionEntryId(membership.groupId, membership.seasonId, document.id));
+  });
+  const entrySnapshots = entryRefs.length ? await transaction.getAll(...entryRefs) : [];
+  const rosterEntries = entrySnapshots.filter((snapshot) => snapshot.exists);
   const purgeAfter = Timestamp.fromMillis(committedAt.toMillis() + COORDINATION_RETENTION_MS);
   transaction.update(custodyRef, { state: "MERGED", linkedAccountId: plan.accountId, mergedAt: committedAt, activeMergeId: FieldValue.delete(), revision: custody.data().revision + 1, updatedAt: committedAt });
   transaction.update(decisionRef, { decision: "MERGED", activeMergeId: FieldValue.delete(), decisionRevision: decision.data().decisionRevision + 1, decidedAt: committedAt });
   transaction.delete(refs.candidates.doc(value.candidatePersonId));
   transaction.update(confirmationRef, { state: "COMMITTED", committedAt, purgeAfter });
   transaction.update(manifestRef, { state: "CONFIRMED", entries: FieldValue.delete(), sourceRecords: FieldValue.delete(), previewPurgeAfter: committedAt, updatedAt: committedAt });
-  if (primaryPresentation) {
-    const sortName = normalizeSearchText(`${primaryPresentation.firstName} ${primaryPresentation.lastName}`).trim();
-    const prefixes = searchPrefixes(primaryPresentation.firstName, primaryPresentation.lastName);
-    for (const entry of rosterEntries) transaction.update(entry.ref, {
-      firstName: primaryPresentation.firstName, lastName: primaryPresentation.lastName,
-      searchPrefixes: prefixes, sortName, updatedAt: committedAt,
-    });
-  }
+  const sortName = normalizeSearchText(`${primaryPresentation.firstName} ${primaryPresentation.lastName}`).trim();
+  const prefixes = searchPrefixes(primaryPresentation.firstName, primaryPresentation.lastName);
+  for (const entry of rosterEntries) transaction.update(entry.ref, {
+    firstName: primaryPresentation.firstName, lastName: primaryPresentation.lastName,
+    searchPrefixes: prefixes, sortName, updatedAt: committedAt,
+  });
   transaction.create(refs.evidence.doc(operationId), { mergeId: operationId, accountId: plan.accountId, personIds: plan.personIds,
     previousPrimaryPersonId: value.previousPrimaryPersonId, selectedPrimaryPersonId: plan.primaryPersonId,
     membershipOutcomes: plan.effects.filter((effect) => effect.kind === "MEMBERSHIP").map((effect) => ({ finalizedMembershipId: effect.targetId, retainedMembershipId: effect.survivingMembershipId })),
@@ -478,9 +470,10 @@ async function localFailureHook(point, { operationRef: operationId }) {
 }
 
 const coordinator = createFirestorePersonMergeCoordinator({ db, effectWriters, prepareGuard, commitGuard, failureHook: localFailureHook });
+const activationPolicy = createIdentityMergeActivationPolicy({ db });
 
 async function confirm({ actorUserId, input }) {
-  requireEnabled(); const reference = decode(input.mergeRef, "MERGE", actorUserId);
+  const reference = decode(input.mergeRef, "MERGE", actorUserId);
   const snapshot = await refs.manifests.doc(reference.manifestId).get();
   if (!snapshot.exists || snapshot.data().accountId !== actorUserId) throw new PersonMergeError("NOT_FOUND");
   const manifest = snapshot.data();
@@ -501,6 +494,8 @@ async function confirm({ actorUserId, input }) {
     return Object.freeze({ operationRef: operationRef(actorUserId, operationId), status: recovered.status,
       primaryPersonRef: resourceRef("PERSON", recovered.primaryPersonId), recovered: true });
   }
+  const admission = await activationPolicy.newMergeAdmission({ accountId: actorUserId });
+  if (admission.decision !== "ALLOW") throw new PersonMergeError("FEATURE_DISABLED");
   if (manifest.state !== "PREPARED") throw new PersonMergeError("MANIFEST_STALE");
   const generation = generationRef(reference.manifestId, manifest.consequenceDigest);
   const [generationSnapshot, sourceRecords, conflicts] = await Promise.all([
@@ -567,7 +562,7 @@ async function confirm({ actorUserId, input }) {
 }
 
 async function result({ actorUserId, input }) {
-  requireEnabled(); const reference = decode(input.operationRef, "OPERATION", actorUserId);
+  const reference = decode(input.operationRef, "OPERATION", actorUserId);
   const confirmation = await refs.confirmations.doc(reference.operationId).get();
   if (!confirmation.exists || confirmation.data().accountId !== actorUserId) throw new PersonMergeError("NOT_FOUND");
   const outcome = await coordinator.execute({ operationRef: reference.operationId });
@@ -576,7 +571,6 @@ async function result({ actorUserId, input }) {
 }
 
 async function recover({ actorUserId, input }) {
-  requireEnabled();
   const candidate = decodeCandidateReference({ actorUserId, candidateRef: input.candidateRef });
   const [decision, custody] = await Promise.all([
     refs.decisions.doc(decisionId(actorUserId, candidate.personId)).get(),

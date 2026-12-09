@@ -10,7 +10,7 @@ const { createGroupTreasuryAuthorizationCapability } = require("../../treasury/p
 const { createSubjectPaymentApplicationsCapability } = require("../../paymentDeliveries/public/subjectPaymentApplicationsCapability");
 const { createSubjectPendingNoticeEvidenceCapability } = require("../../paymentDeliveries/public/subjectPendingNoticeEvidenceCapability");
 const { createIdentitySubjectAuthorization } = require("../../accountIdentities/application/identitySubjectAuthorization");
-const { assignedPersonIds, enabled: demoConsolidatedReadsEnabled } = require("../../accountIdentities/application/demoConsolidatedReads");
+const { assignedPersonIds, assertEffectivePerson } = require("../../accountIdentities/application/effectiveIdentityAccess");
 const {
   conceptDto, exact, hash, hydrateConcept, hydrateOccurrence, iso, monthBounds, opaqueId, paymentDto,
   normalizeConceptName, normalizeExceptionReason, normalizePrincipalCorrectionExplanation, requireAmount, requireDueDate, requireId, requireKind, requirePrincipalCorrectionReason, requireVersion, stable,
@@ -364,7 +364,7 @@ function createFirestorePaymentStore({ db, now = () => Timestamp.now(), testHook
   async function listPayments(userId, input, own) {
     try { return await db.runTransaction(async (transaction) => {
       let field; let value; let group = null;
-      if (own) { const user = await account(transaction, userId, true); try { await identityAuthorization.compareSubject({ unitOfWork: transaction, accountId: userId, personId: user.personaId, operation: "PAYMENT_LIST_OWN_SUBJECT" }); } catch { /* shadow evaluation cannot alter the effective legacy response */ } field = "personId"; value = demoConsolidatedReadsEnabled() ? await assignedPersonIds({ identityAuthorization, unitOfWork: transaction, accountId: userId }) : user.personaId; }
+      if (own) { const user = await account(transaction, userId, true); try { await identityAuthorization.compareSubject({ unitOfWork: transaction, accountId: userId, personId: user.personaId, operation: "PAYMENT_LIST_OWN_SUBJECT" }); } catch { /* shadow evaluation cannot alter the effective legacy response */ } field = "personId"; value = await assignedPersonIds({ identityAuthorization, unitOfWork: transaction, accountId: userId }) || user.personaId; }
       else { group = await economicGroup(transaction, userId, input.groupId); field = "groupId"; value = input.groupId; }
       const status = input.status || (input.economicStates ? "OPEN" : null);
       const scope = { contract: own ? "my-obligations" : "group-obligations", userId, ...(group ? { groupId: group.groupId } : { personId: value }), status, economicStates: input.economicStates || null, pageSize: input.pageSize }; const anchor = readCursor(input.cursor, scope);
@@ -393,8 +393,9 @@ function createFirestorePaymentStore({ db, now = () => Timestamp.now(), testHook
       const user = await account(transaction, userId, true);
       const membershipSnapshot = await transaction.get(db.collection("memberships").doc(input.membershipId)); const membership = membershipSnapshot.data();
       if (membershipSnapshot.exists && typeof membership?.personId === "string") { try { await identityAuthorization.compareSubject({ unitOfWork: transaction, accountId: userId, personId: membership.personId, operation: "PAYMENT_MEMBERSHIP_SUBJECT" }); } catch { /* shadow evaluation cannot alter the effective legacy response */ } }
-      const identityAllowed = demoConsolidatedReadsEnabled() && membershipSnapshot.exists
-        ? (await identityAuthorization.assertPersonInIdentity({ unitOfWork: transaction, accountId: userId, personId: membership.personId })).allowed : false;
+      const effectiveSubject = membershipSnapshot.exists
+        ? await assertEffectivePerson({ identityAuthorization, unitOfWork: transaction, accountId: userId, personId: membership.personId }) : null;
+      const identityAllowed = effectiveSubject?.access === "CONSOLIDATED_REQUIRED" ? effectiveSubject.allowed : membership?.personId === user.personaId;
       if (!membershipSnapshot.exists || membership?.estado !== "activa" || (!identityAllowed && membership.personId !== user.personaId) || membership.groupId !== input.groupId || typeof membership.seasonId !== "string") throw new PaymentNotAccessibleError();
       const [groupSnapshot, seasonSnapshot] = await Promise.all([
         transaction.get(db.collection("groups").doc(input.groupId)),
@@ -672,8 +673,9 @@ function createFirestorePaymentStore({ db, now = () => Timestamp.now(), testHook
     try { return await db.runTransaction(async (transaction) => {
       const user = await account(transaction, userId, true); const payment = persistedPayment(await transaction.get(payments.doc(input.paymentId)));
       if (payment) { try { await identityAuthorization.compareSubject({ unitOfWork: transaction, accountId: userId, personId: payment.personId, operation: "PAYMENT_DETAIL_SUBJECT" }); } catch { /* shadow evaluation cannot alter the effective legacy response */ } }
-      const identityAllowed = payment && demoConsolidatedReadsEnabled()
-        ? (await identityAuthorization.assertPersonInIdentity({ unitOfWork: transaction, accountId: userId, personId: payment.personId })).allowed : false;
+      const effectiveSubject = payment
+        ? await assertEffectivePerson({ identityAuthorization, unitOfWork: transaction, accountId: userId, personId: payment.personId }) : null;
+      const identityAllowed = effectiveSubject?.access === "CONSOLIDATED_REQUIRED" ? effectiveSubject.allowed : payment?.personId === user.personaId;
       if (!payment || (!identityAllowed && payment.personId !== user.personaId)) throw new PaymentNotAccessibleError();
       const membership = await transaction.get(db.collection("memberships").doc(payment.membershipId)); const data = membership.data();
       if (!membership.exists || data?.personId !== payment.personId || data.groupId !== payment.groupId || data.seasonId !== payment.seasonId || !["activa", "finalizada"].includes(data.estado)) throw new PaymentNotAccessibleError();

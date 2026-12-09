@@ -62,6 +62,7 @@ async function main(argv = process.argv.slice(2), env = process.env) {
   await Promise.all([upsertGoogleAuth(admin, ACCOUNT), upsertGoogleAuth(admin, OWNER), upsertGoogleAuth(admin, FOREIGN)]);
   await Promise.all([
     db.doc(`users/${ACCOUNT.uid}`).create({ nombre: "Cuenta limpia C3", email: ACCOUNT.email, photoURL: "", personaId: ids.pA, createdAt: at }),
+    db.doc(`iux11MergeRolloutAccounts/${ACCOUNT.uid}`).create({ accountId: ACCOUNT.uid, enabled: true, environment: projectId, revision: 1, schemaVersion: 1 }),
     db.doc(`users/${OWNER.uid}`).create({ nombre: "Owner limpio C3", email: OWNER.email, photoURL: "", personaId: ids.pOwner, createdAt: at }),
     db.doc(`users/${FOREIGN.uid}`).create({ nombre: "Cuenta ajena C3", email: FOREIGN.email, photoURL: "", personaId: ids.pForeign, createdAt: at }),
     db.doc(`personas/${ids.pA}`).create({ nombre: "Ana", apellido: "Canónica", emailContacto: ACCOUNT.email, createdAt: at }),

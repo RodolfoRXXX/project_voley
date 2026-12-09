@@ -21,6 +21,8 @@ const { createFirestorePersonRepository } = require("../../src/persons/infrastru
 const { createFirestoreUserPersonLinkRepository } = require("../../src/users/infrastructure/firestoreUserPersonLinkRepository");
 const { createFirestoreMembershipRepository } = require("../../src/memberships/infrastructure/firestoreMembershipRepository");
 const { createFirestoreProfileMergeMembershipWriter } = require("../../src/memberships/infrastructure/firestoreProfileMergeMembershipWriter");
+const membershipService = require("../../src/memberships/infrastructure/membershipModule");
+const { createFirestorePaymentStore } = require("../../src/payments/infrastructure/firestorePaymentStore");
 
 async function signUp(host) {
   const response = await fetch(`http://${host}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=iux11c3`, {
@@ -32,8 +34,9 @@ async function signUp(host) {
 
 test("IUX-11C3 prepara, revalida y confirma fusión completa en demo dedicado", async (t) => {
   const { projectId } = assertSafeFirebaseTestEnvironment(process.env);
-  assert.ok(["demo-sportexa-iux11c3", SYNTHETIC_DATA.projectId].includes(projectId));
+  assert.ok(["demo-sportexa-iux11c3", "demo-sportexa-iux11c4a", SYNTHETIC_DATA.projectId].includes(projectId));
   if (process.env.IUX_11C3_FOCAL === "1") assert.equal(projectId, "demo-sportexa-iux11c3");
+  if (process.env.IUX_11C4A_FOCAL === "1") assert.equal(projectId, "demo-sportexa-iux11c4a");
   const admin = require("firebase-admin"); const db = admin.firestore(); const T = admin.firestore.Timestamp;
   const at = T.fromMillis(Date.now() - 60 * 60 * 1000);
   const accountId = "iux11c3-account"; const foreignAccount = "iux11c3-foreign";
@@ -55,18 +58,24 @@ test("IUX-11C3 prepara, revalida y confirma fusión completa en demo dedicado", 
   const p1Period = membershipValidityPeriodId(m1, 1);
   const p1Anchor = createHash("sha256").update(["membership-period", m1, p1Period].join("\u0000")).digest("hex");
   const selfAnchor = createHash("sha256").update(["legacy-membership-activation", selfMembership, String(at.toMillis())].join("\u0000")).digest("hex");
+  const preservedPayment = { groupId, membershipId: m1, personId: p1, seasonId, conceptId: "iux11c3-concept",
+    conceptSnapshot: { version: 1, name: "Cuota C3", kind: "MONTHLY", currency: "ARS", defaultAmountMinor: 4800 },
+    amountMinor: 4800, dueDate: "2026-12-20", estado: "PENDING", generationIntentId: "iux11c3-generation",
+    payloadHash: "c".repeat(64), periodKey: "2026-12", createdAt: at, schemaVersion: 1 };
   const historyMemberships = Array.from({ length: 21 }, (_, index) => `iux11c3-history-${String(index).padStart(2, "0")}`);
   await Promise.all([
     db.doc(`users/${accountId}`).set({ nombre: "Cuenta C3", email, photoURL: "", personaId: p1, createdAt: at }),
+    db.doc(`iux11MergeRolloutAccounts/${accountId}`).set({ accountId, enabled: true, environment: projectId, revision: 1, schemaVersion: 1 }),
     db.doc(`personas/${p1}`).set(person("Ana")), db.doc(`personas/${p2}`).set(person("Bea")), db.doc(`personas/${p3}`).set(person("Carla")), db.doc(`personas/${p4}`).set(person("Dora")), db.doc(`personas/${p5}`).set(person("Elena")),
     db.doc(`accountIdentities/${accountId}`).set({ accountId, primaryPersonId: p1, state: "MIRRORED_SINGLE", identityRevision: 1, createdAt: at, updatedAt: at, schemaVersion: 1 }),
     db.doc(`personIdentityAssignments/${p1}`).set(assignment(p1)),
-    db.doc(`groups/${groupId}`).set({ nombre: "Club C3", ownerId: "owner", estado: "activo", ownershipRevision: 1 }),
+    db.doc(`groups/${groupId}`).set({ nombre: "Club C3", deporte: "voleibol", ownerId: "owner", estado: "activo", createdAt: at, ownershipRevision: 1, schemaVersion: 3 }),
     db.doc(`groups/${compatibleGroup}`).set({ nombre: "Club compatible", ownerId: "owner", estado: "activo", ownershipRevision: 1 }),
     db.doc(`groups/${redundantGroup}`).set({ nombre: "Club redundante", ownerId: "owner", estado: "activo", ownershipRevision: 1 }),
     db.doc(`groups/${archivedGroup}`).set({ nombre: "Club archivado", ownerId: "owner", estado: "archivado", ownershipRevision: 1, archivedAt: at, schemaVersion: 2 }),
     db.doc(`groups/${selfGroup}`).set({ nombre: "Club self", ownerId: "owner", estado: "activo", ownershipRevision: 1 }),
-    db.doc(`seasons/${seasonId}`).set({ nombre: "Temporada C3", groupId, estado: "abierta" }),
+    db.doc(`seasons/${seasonId}`).set({ nombre: "Temporada C3", groupId, fechaInicio: "2026-01-01", estado: "abierta", createdAt: at, schemaVersion: 1 }),
+    db.doc(`openSeasonGuards/${groupId}`).set({ seasonId, idempotencyKeyHash: "d".repeat(64), requestHash: "e".repeat(64), createdAt: at, guardVersion: 1 }),
     db.doc(`seasons/${redundantSeason}`).set({ nombre: "Temporada redundante", groupId: redundantGroup, estado: "abierta" }),
     db.doc(`seasons/${closedSeason}`).set({ nombre: "Temporada cerrada", groupId: archivedGroup, estado: "cerrada", closedAt: at, schemaVersion: 1 }),
     db.doc(`seasons/${selfSeason}`).set({ nombre: "Temporada self", groupId: selfGroup, estado: "abierta", schemaVersion: 1 }),
@@ -82,7 +91,7 @@ test("IUX-11C3 prepara, revalida y confirma fusión completa en demo dedicado", 
     db.doc(`activeRosterSummaries/${activeRosterSummaryId(groupId, seasonId)}`).set({ groupId, seasonId, status: "READY", activeMembershipCount: 2, generation: 1, updatedAt: at, schemaVersion: 1 }),
     db.doc(`activeRosterContributions/${activeRosterContributionId(groupId, seasonId, m1)}`).set({ groupId, seasonId, membershipId: m1, personId: p1, activationOrdinal: 1, generation: 1, updatedAt: at, schemaVersion: 1 }),
     db.doc(`activeRosterSearchEntries/${searchProjectionEntryId(groupId, seasonId, m1)}`).set({ marker: "losing" }),
-    db.doc("payments/iux11c3-payment").set({ membershipId: m1, personId: p1, balanceMinor: 4800, marker: "preserved" }),
+    db.doc("payments/iux11c3-payment").set(preservedPayment),
     db.doc(`groupInvitations/${invitationId}`).set({ personId: p2, groupId, seasonId, invitedBy: "owner", status: "pending", createdAt: at, schemaVersion: 1 }),
     db.doc(`pendingGroupJoinRequestGuards/${pendingGroupJoinRequestGuardId(groupId, p2)}`).set({ resourceId: invitationId, personId: p2, groupId, kind: "GROUP_INVITATION", createdAt: at, guardVersion: 2 }),
     db.doc(`groupJoinRequests/${compatibleRequestId}`).set({ personId: p2, groupId: compatibleGroup, estado: "pendiente", createdAt: at, schemaVersion: 1 }),
@@ -114,6 +123,11 @@ test("IUX-11C3 prepara, revalida y confirma fusión completa en demo dedicado", 
   }
   const candidate = await registerCandidate(p2, 1); assert.ok(candidate);
 
+  await db.doc(`iux11MergeRolloutAccounts/${accountId}`).delete();
+  await assert.rejects(() => merge.prepare({ actorUserId: accountId, input: { candidateRef: candidate.candidateRef, expectedEmailRevision: 1, idempotencyKey: "prepare-iux11c3-outside-cohort" } }),
+    (error) => error.reason === "FEATURE_DISABLED");
+  assert.equal((await db.collection("personMergeManifests").get()).empty, true);
+  await db.doc(`iux11MergeRolloutAccounts/${accountId}`).set({ accountId, enabled: true, environment: projectId, revision: 1, schemaVersion: 1 });
   const prepared = await merge.prepare({ actorUserId: accountId, input: { candidateRef: candidate.candidateRef, expectedEmailRevision: 1, idempotencyKey: "prepare-iux11c3-0001" } });
   assert.equal(prepared.coverage, "READY"); assert.equal(prepared.sectionCounts.PERSONS, 2);
   const firstPersonPage = await merge.preview({ actorUserId: accountId, input: { mergeRef: prepared.mergeRef, section: "PERSONS", pageSize: 1 } });
@@ -157,9 +171,16 @@ test("IUX-11C3 prepara, revalida y confirma fusión completa en demo dedicado", 
   const candidatePerson = personPage.items.find((personItem) => personItem.isCandidate);
   confirmInput.primaryPersonRef = candidatePerson.personRef;
   confirmInput.membershipChoices[0].retainedMembershipRef = conflictMemberships.find((item) => item.personRef === currentPerson.personRef).membershipRef;
+  await db.doc(`iux11MergeRolloutAccounts/${accountId}`).delete();
+  await assert.rejects(() => merge.confirm({ actorUserId: accountId, input: confirmInput }), (error) => error.reason === "FEATURE_DISABLED");
+  assert.equal((await firstManifestRef.get()).data().state, "PREPARED");
+  await db.doc(`iux11MergeRolloutAccounts/${accountId}`).set({ accountId, enabled: true, environment: projectId, revision: 2, schemaVersion: 1 });
   process.env.IUX11C3_TEST_FAILURE_POINT = "AFTER_EFFECT";
   await assert.rejects(() => merge.confirm({ actorUserId: accountId, input: confirmInput }), /synthetic IUX-11C3 interruption/);
   delete process.env.IUX11C3_TEST_FAILURE_POINT;
+  await db.doc(`iux11MergeRolloutAccounts/${accountId}`).delete();
+  await assert.rejects(() => merge.confirm({ actorUserId: accountId, input: { ...confirmInput, primaryPersonRef: currentPerson.personRef } }),
+    (error) => error.reason === "IDEMPOTENCY_CONFLICT", "recovery cannot expand or replace the confirmed choices");
   const ownReader = createFirestoreSelfPersonReader({
     personRepository: createFirestorePersonRepository({ db }),
     userRepository: createFirestoreUserPersonLinkRepository({ db }),
@@ -176,6 +197,7 @@ test("IUX-11C3 prepara, revalida y confirma fusión completa en demo dedicado", 
   (error) => error.reason === "MERGE_IN_PROGRESS");
   const recoveringDetail = await detail({ actorUserId: accountId, input: { candidateRef: recoveringCandidate.candidateRef } });
   assert.equal(recoveringDetail.candidate.mergeInProgress, true);
+  assert.equal(recoveringDetail.candidate.mergeAvailability, "RECOVERY_ONLY");
   const confirmed = await merge.recover({ actorUserId: accountId, input: { candidateRef: recoveringCandidate.candidateRef } });
   const repeated = await merge.confirm({ actorUserId: accountId, input: confirmInput });
   assert.equal(confirmed.status, "COMMITTED"); assert.equal(repeated.status, "COMMITTED"); assert.equal(repeated.recovered, true);
@@ -188,12 +210,17 @@ test("IUX-11C3 prepara, revalida y confirma fusión completa en demo dedicado", 
   assert.equal((await db.doc(`groupJoinRequests/${redundantRequestId}`).get()).data().estado, "identity_consolidated");
   assert.equal((await db.doc(`groupCapabilityGrants/${grantId}`).get()).data().state, "ACTIVE");
   assert.equal((await db.doc(`groupCapabilityGrants/${selfGrant}`).get()).data().state, "REVOKED");
-  assert.deepEqual((await db.doc("payments/iux11c3-payment").get()).data(), { membershipId: m1, personId: p1, balanceMinor: 4800, marker: "preserved" });
+  assert.deepEqual((await db.doc("payments/iux11c3-payment").get()).data(), preservedPayment);
   assert.equal((await db.doc(`personIdentityAssignments/${p2}`).get()).data().state, "ACTIVE");
   const subjectAuthorization = createIdentitySubjectAuthorization({ db });
   assert.equal((await subjectAuthorization.assertPersonInIdentity({ accountId, personId: p1 })).allowed, true);
   assert.equal((await subjectAuthorization.assertPersonInIdentity({ accountId, personId: p2 })).allowed, true);
   assert.equal((await subjectAuthorization.assertPersonInIdentity({ accountId, personId: "iux11c3-unrelated-person" })).allowed, false);
+  const currentContext = await membershipService.getMyCurrentGroupMembershipContext({ userId: accountId }, { groupId });
+  assert.equal(currentContext.group.id, groupId, "plural READY keeps access through a non-primary Person");
+  const ownObligations = await createFirestorePaymentStore({ db }).listMyObligations(accountId, { pageSize: 20 });
+  assert.equal(ownObligations.items.some((item) => item.paymentId === "iux11c3-payment" && item.balanceMinor === 4800), true,
+    "plural READY keeps historical economy after cohort removal");
   const identityRevision = (await db.doc(`accountIdentities/${accountId}`).get()).data().identityRevision;
   const projector = createFirestoreIdentityResourceProjector({ db }); const reader = createIdentityResourceShadowReader({ db });
   const projected = [
@@ -212,6 +239,7 @@ test("IUX-11C3 prepara, revalida y confirma fusión completa en demo dedicado", 
   assert.equal((await db.collection("personMergeEvidence").get()).size, 1);
   const manifestAfter = (await db.collection("personMergeManifests").get()).docs[0].data(); assert.equal(manifestAfter.entries, undefined); assert.equal(manifestAfter.sourceRecords, undefined);
   assert.equal((await firstManifestRef.collection("generations").get()).empty, true);
+  await db.doc(`iux11MergeRolloutAccounts/${accountId}`).set({ accountId, enabled: true, environment: projectId, revision: 3, schemaVersion: 1 });
 
   await t.test("descarte reconocido invalida el preview sin borrar ficha ni historia", async () => {
     const fourth = await registerCandidate(p4, 1); assert.ok(fourth);
@@ -317,7 +345,7 @@ test("IUX-11C3 prepara, revalida y confirma fusión completa en demo dedicado", 
 
   await t.test("Rules niegan manifests, confirmaciones y evidencia al cliente", async () => {
     const token = await signUp(process.env.FIREBASE_AUTH_EMULATOR_HOST);
-    for (const collection of ["personMergeManifests", "personMergeConfirmations", "personMergeEvidence"]) {
+    for (const collection of ["personMergeManifests", "personMergeConfirmations", "personMergeEvidence", "iux11MergeRolloutAccounts"]) {
       const url = `http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/projects/${projectId}/databases/(default)/documents/${collection}/blocked`;
       const read = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
       const write = await fetch(url, { method: "PATCH", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ fields: { state: { stringValue: "changed" } } }) });

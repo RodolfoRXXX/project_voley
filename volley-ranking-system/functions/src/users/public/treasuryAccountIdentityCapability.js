@@ -1,7 +1,6 @@
 "use strict";
 
 const { createIdentitySubjectAuthorization } = require("../../accountIdentities/application/identitySubjectAuthorization");
-const { enabled: demoConsolidatedReadsEnabled } = require("../../accountIdentities/application/demoConsolidatedReads");
 
 function validId(value) { return typeof value === "string" && Boolean(value.trim()) && value === value.trim() && !value.includes("/"); }
 function accountCompatible(snapshot) {
@@ -32,13 +31,6 @@ function createTreasuryAccountIdentityCapability({ db, shadowObserver = () => {}
       return Object.freeze({ status: "READY", accountId, personId: snapshot.data().personaId });
     },
     async resolveUniqueAccountForPerson({ unitOfWork, personId }) {
-      if (demoConsolidatedReadsEnabled()) {
-        const result = await authorization.resolveAccountForPerson({ unitOfWork, personId });
-        if (!["LEGACY_SINGLE", "MIRRORED_SINGLE", "READY", "MERGING"].includes(result.status)) {
-          return Object.freeze({ status: result.status });
-        }
-        return Object.freeze({ status: "READY", accountId: result.accountId, personId });
-      }
       const snapshot = await unitOfWork.get(db.collection("users").where("personaId", "==", personId).limit(2));
       const status = snapshot.empty ? "MISSING" : snapshot.size !== 1 ? "AMBIGUOUS"
         : (!compatible(snapshot.docs[0]) || snapshot.docs[0].data().personaId !== personId) ? "INCOMPATIBLE" : "READY";
@@ -46,6 +38,13 @@ function createTreasuryAccountIdentityCapability({ db, shadowObserver = () => {}
       catch { /* shadow evaluation cannot alter the effective legacy authorization */ }
       if (status !== "READY") return Object.freeze({ status });
       return Object.freeze({ status: "READY", accountId: snapshot.docs[0].id, personId });
+    },
+    async resolveEffectiveAccountForPerson({ unitOfWork, personId }) {
+      const result = await authorization.resolveAccountForPerson({ unitOfWork, personId });
+      if (!["LEGACY_SINGLE", "MIRRORED_SINGLE", "READY", "MERGING"].includes(result.status)) {
+        return Object.freeze({ status: result.status });
+      }
+      return Object.freeze({ status: "READY", accountId: result.accountId, personId });
     },
     compareSubjectForAccount(args) {
       return authorization.compareSubject(args);

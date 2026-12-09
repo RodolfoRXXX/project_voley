@@ -24,7 +24,11 @@ const blockedProxy = "http://127.0.0.1:9";
 const functionsSource = path.join(systemRoot, "functions");
 const webPush = require(path.join(functionsSource, "node_modules", "web-push"));
 const ephemeralVapidKeys = webPush.generateVAPIDKeys();
-const testProjectId = process.env.IUX_11C3_FOCAL === "1" ? "demo-sportexa-iux11c3" : SYNTHETIC_DATA.projectId;
+const testProjectId = process.env.IUX_11C4A_FOCAL === "1"
+  ? "demo-sportexa-iux11c4a"
+  : process.env.IUX_11C3_FOCAL === "1"
+    ? "demo-sportexa-iux11c3"
+    : SYNTHETIC_DATA.projectId;
 
 const inheritedNames = [
   "HOME",
@@ -67,7 +71,6 @@ Object.assign(environment, {
   ENABLE_IUX11B_LINKING: "true",
   IUX11B_EMAIL_HMAC_SECRET: "iux11b-synthetic-email-hmac-secret-000001",
   IUX11B_CURSOR_SECRET: "iux11b-synthetic-cursor-secret-00000001",
-  ENABLE_IUX11C_MERGE: "true",
   IUX11C_CURSOR_SECRET: "iux11c-synthetic-cursor-secret-00000001",
   PUSH_VAPID_PUBLIC_KEY: ephemeralVapidKeys.publicKey,
   PUSH_VAPID_PRIVATE_KEY: ephemeralVapidKeys.privateKey,
@@ -412,7 +415,9 @@ const tournamentEconomyRetirementE3TestPath = path.join(
   "emulator",
   "tournamentEconomyRetirementE3.test.js"
 );
-const command = process.env.IUX_11C3_FOCAL === "1"
+const command = process.env.IUX_11C4A_FOCAL === "1"
+  ? `node --test --test-concurrency=1 "${personMergeIux11c3TestPath}"`
+  : process.env.IUX_11C3_FOCAL === "1"
   ? `node --test --test-concurrency=1 "${personMergeIux11c3TestPath}"`
   : process.env.IUX_11C2_FOCAL === "1"
   ? `node --test --test-concurrency=1 "${identityMergeIux11c2TestPath}"`

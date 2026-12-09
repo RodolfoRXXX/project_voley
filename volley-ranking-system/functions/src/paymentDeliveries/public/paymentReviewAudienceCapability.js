@@ -24,7 +24,7 @@ function createPaymentReviewAudienceCapability({ db, shadowObserver = () => {} }
       || slot.data()?.validityAnchor !== grant.validityAnchor || slot.data()?.ownershipRevision !== group.ownershipRevision) return null;
     const [activation, target] = await Promise.all([
       memberships.getActiveAuthorizationContext({ unitOfWork, membershipId: grant.membershipId, groupId: group.groupId }),
-      identities.resolveUniqueAccountForPerson({ unitOfWork, personId: grant.personId }),
+      identities.resolveEffectiveAccountForPerson({ unitOfWork, personId: grant.personId }),
     ]);
     if (activation.status !== "READY" || activation.validityAnchor !== grant.validityAnchor
       || target.status !== "READY" || target.accountId !== grant.accountId) return null;

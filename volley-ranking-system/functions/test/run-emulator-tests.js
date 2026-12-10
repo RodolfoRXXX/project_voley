@@ -24,7 +24,9 @@ const blockedProxy = "http://127.0.0.1:9";
 const functionsSource = path.join(systemRoot, "functions");
 const webPush = require(path.join(functionsSource, "node_modules", "web-push"));
 const ephemeralVapidKeys = webPush.generateVAPIDKeys();
-const testProjectId = process.env.IUX_11C4A_FOCAL === "1"
+const testProjectId = process.env.IUX_11C4B_FOCAL === "1"
+  ? "demo-sportexa-iux11c4b"
+  : process.env.IUX_11C4A_FOCAL === "1"
   ? "demo-sportexa-iux11c4a"
   : process.env.IUX_11C3_FOCAL === "1"
     ? "demo-sportexa-iux11c3"
@@ -72,6 +74,7 @@ Object.assign(environment, {
   IUX11B_EMAIL_HMAC_SECRET: "iux11b-synthetic-email-hmac-secret-000001",
   IUX11B_CURSOR_SECRET: "iux11b-synthetic-cursor-secret-00000001",
   IUX11C_CURSOR_SECRET: "iux11c-synthetic-cursor-secret-00000001",
+  IUX11_C4B_EMULATOR_OPERATOR_IDS: "operator-a,operator-b",
   PUSH_VAPID_PUBLIC_KEY: ephemeralVapidKeys.publicKey,
   PUSH_VAPID_PRIVATE_KEY: ephemeralVapidKeys.privateKey,
 });
@@ -299,6 +302,7 @@ const accountIdentityIux11c0TestPath = path.join(systemRoot, "functions", "test"
 const identitySubjectAuthorizationIux11c1TestPath = path.join(systemRoot, "functions", "test", "emulator", "identitySubjectAuthorizationIux11c1.test.js");
 const identityMergeIux11c2TestPath = path.join(systemRoot, "functions", "test", "emulator", "identityMergeIux11c2.test.js");
 const personMergeIux11c3TestPath = path.join(systemRoot, "functions", "test", "emulator", "personMergeIux11c3.test.js");
+const identityMergeOperationsIux11c4bTestPath = path.join(systemRoot, "functions", "test", "emulator", "identityMergeOperationsIux11c4b.test.js");
 const paymentE3TestPath = path.join(
   systemRoot,
   "functions",
@@ -415,7 +419,9 @@ const tournamentEconomyRetirementE3TestPath = path.join(
   "emulator",
   "tournamentEconomyRetirementE3.test.js"
 );
-const command = process.env.IUX_11C4A_FOCAL === "1"
+const command = process.env.IUX_11C4B_FOCAL === "1"
+  ? `node --test --test-concurrency=1 "${identityMergeOperationsIux11c4bTestPath}"`
+  : process.env.IUX_11C4A_FOCAL === "1"
   ? `node --test --test-concurrency=1 "${personMergeIux11c3TestPath}"`
   : process.env.IUX_11C3_FOCAL === "1"
   ? `node --test --test-concurrency=1 "${personMergeIux11c3TestPath}"`

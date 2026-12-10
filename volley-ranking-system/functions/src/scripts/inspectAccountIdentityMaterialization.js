@@ -5,6 +5,7 @@ const path = require("node:path");
 const { Timestamp } = require("firebase-admin/firestore");
 const { db } = require("../firebase");
 const { createFirestoreAccountIdentityStore } = require("../accountIdentities/infrastructure/firestoreAccountIdentityStore");
+const { sealManifest, validManifestSeal } = require("./operationalManifest");
 
 function requireLocalEmulator() {
   if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error("IUX-11C0 materialization is restricted to the local Firestore emulator");
@@ -28,11 +29,12 @@ function writeManifest(manifestPath, manifest) {
   const absolutePath = path.resolve(manifestPath);
   fs.mkdirSync(path.dirname(absolutePath), { recursive: true });
   const temporaryPath = `${absolutePath}.tmp`;
+  sealManifest(manifest);
   fs.writeFileSync(temporaryPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
   fs.renameSync(temporaryPath, absolutePath);
 }
 
-function newManifest({ mode, pageSize, now }) {
+function newManifest({ mode, pageSize, now, metadata = null }) {
   const at = now().toISOString();
   return {
     schemaVersion: 1,
@@ -42,15 +44,17 @@ function newManifest({ mode, pageSize, now }) {
     done: false,
     pagesCompleted: 0,
     counts: { inspected: 0, legacy: 0, created: 0, existing: 0, missing: 0, incompatible: 0 },
+    ...(metadata || {}),
     createdAt: at,
     updatedAt: at,
   };
 }
 
-function assertManifest(manifest, { mode, pageSize }) {
+function assertManifest(manifest, { mode, pageSize, binding = null, requireSeal = false }) {
   if (manifest.schemaVersion !== 1 || manifest.mode !== mode || manifest.pageSize !== pageSize
     || typeof manifest.done !== "boolean" || !Number.isSafeInteger(manifest.pagesCompleted)
-    || !manifest.counts || typeof manifest.counts !== "object") {
+    || !manifest.counts || typeof manifest.counts !== "object" || (binding && manifest.binding !== binding)
+    || (requireSeal && !validManifestSeal(manifest))) {
     throw new Error("IUX-11C0 manifest is incompatible with this run");
   }
 }
@@ -60,6 +64,7 @@ async function reconcile({
   pageSize = 100,
   maxPages = Number.POSITIVE_INFINITY,
   manifestPath = null,
+  manifestMetadata = null,
   store = null,
   now = () => new Date(),
   occurredAt = () => Timestamp.now(),
@@ -71,8 +76,9 @@ async function reconcile({
   if (mode === "apply" && !manifestPath) throw new Error("apply requires --manifest for resumable execution");
 
   const identityStore = store || createFirestoreAccountIdentityStore({ db });
-  const manifest = readManifest(manifestPath) || newManifest({ mode, pageSize, now });
-  assertManifest(manifest, { mode, pageSize });
+  const persistedManifest = readManifest(manifestPath);
+  const manifest = persistedManifest || newManifest({ mode, pageSize, now, metadata: manifestMetadata });
+  assertManifest(manifest, { mode, pageSize, binding: manifestMetadata?.binding || null, requireSeal: Boolean(persistedManifest) });
   let pagesThisRun = 0;
 
   while (!manifest.done && pagesThisRun < maxPages) {

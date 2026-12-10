@@ -26,7 +26,9 @@
     "iux-11c3:review-demo:validate": "node src/scripts/validateIux11c3CleanDemo.js",
     "iux-11c3:adjustments-demo:seed": "node src/scripts/seedIux11c3AdjustmentsDemo.js",
     "iux-11c0:inspect:emulator": "node src/scripts/inspectAccountIdentityMaterialization.js",
-    "iux-11c0:apply:emulator": "node src/scripts/inspectAccountIdentityMaterialization.js --apply"
+    "iux-11c0:apply:emulator": "node src/scripts/inspectAccountIdentityMaterialization.js --apply",
+    "iux-11c4b:operations": "node src/scripts/manageIdentityMergeRecovery.js",
+    "iux-11c4b:maintenance": "node src/scripts/manageIdentityMaintenance.js"
   },
   "keywords": [],
   "author": "",

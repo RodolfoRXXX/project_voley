@@ -768,3 +768,28 @@ C4A no habilita producción ni aporta proveedor productivo de cohortes. C4B, C4C
 incluidos operadores, cobertura remota, observabilidad, housekeeping, App Check, canary, despliegue y
 rollback operativo, permanecen pendientes y requieren autorizaciones posteriores. No se implementa
 reversión de fusiones.
+
+## 16. Cierre técnico local de IUX-11C4B
+
+C4B queda cerrado técnicamente en local sobre base
+`93659f76ebce5d61a84e6d0bb33de3bf61e1dc68`. Incorpora inventario paginado estable, inspect y dry-run
+sin escrituras de dominio/lease/auditoría, y recovery de la misma `operationRef` mediante el coordinador
+canónico. La revisión exacta, leases de 60 segundos y manifests sellados y ligados a ambiente, proyecto,
+operador, SHA, comando y operación detienen divergencias sin reparar datos ni forzar locks del dominio.
+`COMMITTED` se reconoce antes de evaluar una revisión anterior para recuperar respuestas perdidas sin
+duplicar efectos ni cambiar elecciones o receipts.
+
+La autoridad acreditada localmente no es la etiqueta del manifest: es la allowlist backend del proceso,
+admitida sólo con Emulator loopback y proyecto explícito `demo-*`. Fuera de ese perímetro se deniega antes
+de inicializar Firebase. No existe proveedor productivo de operadores, IAM remoto ni endpoint administrativo
+nuevo; Rules niega acceso cliente a leases y auditoría.
+
+El wrapper de mantenimiento expone bajo las mismas guardas los contratos ya existentes de C0 para
+raíces/assignments y de B para candidaturas. No acredita cobertura integral, no reproyecta consumidores y no
+publica `READY`; esas responsabilidades continúan en C4C. C4D y C4R también permanecen pendientes. C4B no
+habilita producción, materialización o backfill remoto, ni modifica la admisión de fusiones de C4A.
+
+La evidencia local acredita unitarias C4B `6/6`, Emulator C4B `7/7` subpruebas (`8/8` TAP), C0 `2/2`, B
+`1/1`, TypeScript, lint baseline, sintaxis Functions `614/614`, build y diff check. La suite unitaria global
+queda `532/533` únicamente por la deuda histórica IUX-06A (`gridTemplateColumns`); no se declara aprobada la
+suite completa ni se atribuye UAT humana a estas pruebas automatizadas.

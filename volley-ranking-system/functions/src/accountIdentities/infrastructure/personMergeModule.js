@@ -589,4 +589,4 @@ async function recover({ actorUserId, input }) {
     ...(outcome.primaryPersonId ? { primaryPersonRef: resourceRef("PERSON", outcome.primaryPersonId) } : {}), recovered: true });
 }
 
-module.exports = { PersonMergeError, PREVIEW_MS, confirm, prepare, preview, recover, result };
+module.exports = { PersonMergeError, PREVIEW_MS, confirm, operationalCoordinator: coordinator, prepare, preview, recover, result };

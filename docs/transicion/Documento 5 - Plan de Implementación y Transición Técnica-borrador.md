@@ -39,7 +39,7 @@ Estado operativo del plan:
 - `ETAPA 1 CERRADA`;
 - `ETAPA 2 CERRADA CON RIESGO RESIDUAL ACEPTADO`;
 - `ETAPA 3 ABIERTA — ALCANCE FUNCIONAL Y TÉCNICO LOCAL COMPLETO; E3-09 Y E3-10 CON HABILITACIÓN PRODUCTIVA PENDIENTE`;
-- `INTERETAPA IUX ENTRE E3 Y E4 — IUX-01, IUX-03, IUX-04 E IUX-05 CERRADOS TÉCNICAMENTE EN LOCAL; IUX-06A/B/C1/C2-P01/C2-P02/D INTEGRADOS EN DEV CON UAT COMPLEMENTARIA PENDIENTE EN A/B/C1; IUX-07, IUX-08 E IUX-09 CERRADOS E INTEGRADOS EN DEV CON UAT HUMANA APROBADA; IUX-10 CERRADO; IUX-11A/A.1, IUX-11B E IUX-11C3 CERRADOS LOCALMENTE CON UAT HUMANA APROBADA, C0–C2 Y C4A/C4B/C4C CERRADOS TÉCNICAMENTE, C4D/C4R Y HABILITACIÓN PRODUCTIVA PENDIENTES SEGÚN D5-088–D5-095; REVERSIÓN DE FUSIONES FUERA DE ALCANCE; CORREO EXTERNO/DIRECTORIO AMPLIADO FUERA DE ALCANCE; IUX-02A/B INTEGRADOS EN LOCAL E IUX-02 SIN HABILITACIÓN PRODUCTIVA`;
+- `INTERETAPA IUX ENTRE E3 Y E4 — IUX-01, IUX-03, IUX-04 E IUX-05 CERRADOS TÉCNICAMENTE EN LOCAL; IUX-06A/B/C1/C2-P01/C2-P02/D INTEGRADOS EN DEV CON UAT COMPLEMENTARIA PENDIENTE EN A/B/C1; IUX-07, IUX-08 E IUX-09 CERRADOS E INTEGRADOS EN DEV CON UAT HUMANA APROBADA; IUX-10 CERRADO; IUX-11A/A.1, IUX-11B E IUX-11C3 CERRADOS LOCALMENTE CON UAT HUMANA APROBADA, C0–C2 Y C4A/C4B/C4C/C4D CERRADOS TÉCNICAMENTE, C4R Y HABILITACIÓN PRODUCTIVA PENDIENTES SEGÚN D5-088–D5-096; REVERSIÓN DE FUSIONES FUERA DE ALCANCE; CORREO EXTERNO/DIRECTORIO AMPLIADO FUERA DE ALCANCE; IUX-02A/B INTEGRADOS EN LOCAL E IUX-02 SIN HABILITACIÓN PRODUCTIVA`;
 - Etapas 4 a 9 conservadas a nivel de roadmap.
 
 El detalle de cada incremento permanece en su Ficha de Incremento Implementable, informe y cierre.
@@ -2860,6 +2860,7 @@ La paralelización no deberá utilizarse para ocultar dependencias todavía no r
 | D5-093 | Define IUX-11C4 por cortes y registra el cierre técnico local de `IUX-11C4A — activación y continuidad` | C4A CERRADO TÉCNICAMENTE EN LOCAL; PRODUCCIÓN DENEGADA; C4B/C4C/C4D/C4R PENDIENTES | IUX / IUX-11C4A / Identidad / Activación / Continuidad | Definición `d8b25824479f9b377dde4fa734e53b80d458ebe4`; implementación/pruebas `761adf5303b6a4cf52a999157ddad160cc7a25dc`. Nuevos inicios requieren Emulator `demo-*` y cohorte backend privada; fuera de Emulator se deniegan con 0 lecturas de cohorte. Retirar cohorte antes de confirmar bloquea una operación nueva; después de iniciada conserva resultado/retry/recovery sin cambiar elecciones. Identidades `READY` y `MERGING` correlacionadas mantienen acceso 1..N y self sobre todas las Personas; incompatibilidad falla cerrada sin fallback singular. El puerto legacy C1 se conserva y los consumidores efectivos usan un puerto separado. Rules niega cohortes. Focal C4A/C3 `6/6`, unitarias focales `39/39`, C2 `6/6`, C1 `2/2`, C0 `2/2`, B `1/1`, economía `60/60`; TypeScript, lint, sintaxis `606/606`, build y diff aprobados. Unitarias `525/526` sólo por IUX-06A. Sin UAT nueva, producción, deploy, configuración, índices, datos, materialización ni backfill remoto. |
 | D5-094 | Registra implementación, revisión y cierre técnico local de `IUX-11C4B — operadores y recovery` | CERRADO TÉCNICAMENTE EN LOCAL; SIN OPERACIÓN REMOTA NI HABILITACIÓN PRODUCTIVA | IUX / IUX-11C4B / Operadores / Recovery / cierre | Base `93659f76ebce5d61a84e6d0bb33de3bf61e1dc68`. Inventario paginado estable, inspect/dry-run sin escrituras y recovery por la misma `operationRef`; leases de 60 s, revisión exacta, manifests ligados/sellados y `COMMITTED` idempotente. La etiqueta de operador no acredita autoridad: en Emulator se verifica allowlist backend + loopback + proyecto `demo-*`; proveedor/IAM remoto queda para C4R. C0/B quedan disponibles sólo bajo sus contratos existentes; cobertura/reproyección/`READY` pertenecen a C4C. Unitarias C4B `6/6`, Emulator `7/7` subpruebas (`8/8` TAP), C0 `2/2`, B `1/1`, TypeScript, lint, sintaxis `614/614`, build y diff aprobados. Unitarias globales `532/533` sólo por IUX-06A. C4C/C4D/C4R pendientes. |
 | D5-095 | Registra implementación, revisión y cierre técnico local de `IUX-11C4C — cobertura y reproyección` | CERRADO TÉCNICAMENTE EN LOCAL; ÍNDICE SÓLO DECLARADO; SIN OPERACIÓN REMOTA NI HABILITACIÓN PRODUCTIVA | IUX / IUX-11C4C / Cobertura / Reproyección / cierre | Base `c673a4fb72bd3c63a131d90722bb5180857415b2`; implementación/pruebas `f7425f417b94e8bf5a44e8f32a94c9ba5a34b31c`. Fuente canónica de Membresías, admisiones, capabilities activas y pagos; generaciones v2 con compatibilidad v1/v2; cursores y manifests ligados a revisión; `READY` sólo con digest estable y conteo exacto. Inspect/dry-run no escriben dominio; apply pagina 20 y es reanudable/idempotente. Cada intento limita 30 Personas, 5.000 recursos y 5.000 lecturas canónicas; la acreditación destino lee hasta `sourceCount + 1`, sin barridos ilimitados. Focal C4C `9/9`, unitarias `3/3`, C2 `6/6`, C1 `2/2`, TypeScript, lint, sintaxis `619/619`, build y diff aprobados; global `535/536` sólo por IUX-06A. Índice v2 declarado localmente, no construido ni validado remoto. C4D/C4R, observabilidad, housekeeping, IAM, canary y producción pendientes. |
+| D5-096 | Registra revisión, implementación y cierre técnico local de `IUX-11C4D — observabilidad y housekeeping` | CERRADO TÉCNICAMENTE EN LOCAL; COORDINACIONES TERMINALES NO SE ELIMINAN; SIN INFRAESTRUCTURA PRODUCTIVA | IUX / IUX-11C4D / Observabilidad / Retención / cierre | Base `bb054e330bc982e31ad48e5174df5badcdd75d49`; implementación/pruebas `eedfe7c896aefff44333c1e156d667d209e4d9b2`. Inventario paginado/acotado y señales sin PII; inspect/dry-run con 0 escrituras; apply Emulator `demo-*` revalida estado, vencimiento y referencias en el mismo commit que borra hasta 20 documentos técnicos. Preserva previews activos, recovery, evidence, receipts y dominio. Sin acuse terminal canónico del outbox, coordinaciones vencidas devuelven `REPROJECTION_COMPLETION_POLICY_UNDEFINED`: se retienen sin plazo y consumen almacenamiento. Cota: observabilidad 683 lecturas lógicas por página; purga 47 snapshots/23 escrituras por intento. Fixture: apply 22/16 y observabilidad 14 lecturas/10 elementos. C4D `9/9`; global `538/539` sólo por IUX-06A; TypeScript, lint, sintaxis `624/624`, build y diff aprobados. Alertas, scheduler, IAM, métricas productivas, C4R y producción pendientes. |
 
 # 9. Decisiones abiertas no bloqueantes
 
@@ -3578,3 +3579,34 @@ baseline, sintaxis Functions `619/619`, build y diff check. La suite global qued
 por IUX-06A (`gridTemplateColumns`). C4D/C4R, IAM/proveedor remoto, observabilidad, housekeeping,
 índices remotos, canary y habilitación productiva continúan pendientes. C4C queda
 `CERRADO TÉCNICAMENTE EN LOCAL; PRODUCCIÓN NO HABILITADA`.
+
+D5-096 registra el cierre técnico local de `IUX-11C4D — observabilidad y housekeeping` sobre base
+`bb054e330bc982e31ad48e5174df5badcdd75d49`. El operador C4B incorpora inventario paginado de
+operaciones, locks, leases, cobertura, reproyección y previews, con señales deduplicadas y dimensiones
+sin nombres, correos, tokens, previews completos ni información económica. Inspect y dry-run escriben
+cero dominio. La autoridad sigue limitada a Emulator loopback, proyecto `demo-*` y allowlist backend;
+fuera de ese perímetro no existe proveedor remoto ni endpoint administrativo.
+
+Housekeeping selecciona como máximo 20 documentos técnicos por página. Adquiere revisión, revalida
+nuevamente vencimiento, estado y referencias y ejecuta el borrado en el mismo commit transaccional.
+Una confirmación que aparece entre adquisición y commit detiene la página sin eliminar el snapshot.
+Manifest sellado, `runId` y revisión permiten reanudar interrupciones y respuestas perdidas sin
+duplicar efectos. Previews activos o sin plazo, operaciones recuperables, evidence, receipts,
+identidades, assignments, Personas, Membresías, admisiones, capabilities y economía se conservan.
+
+La eliminación de coordinaciones terminales está deshabilitada de forma explícita. El outbox de
+reproyección vigente no posee un acuse terminal canónico; aun vencido `purgeAfter`, inspect informa
+`REPROJECTION_COMPLETION_POLICY_UNDEFINED` y apply no borra. La limitación evita perder recovery o
+correlación, pero mantiene coordinación, confirmación y evidencia sin plazo acotado y aumenta
+almacenamiento. C4D no implementa el acuse, TTL ni borrado manual compensatorio.
+
+La cota por página de observabilidad es 683 lecturas documentales lógicas y la purga limita 47
+snapshots observados y 23 escrituras lógicas por intento. El fixture midió apply `22/16`
+lecturas/escrituras y observabilidad `14` lecturas para 10 elementos; no son cotas productivas. La
+evidencia acredita C4D `9/9`, C4C `9/9`, C4B `8/8`, C4A/C3 `6/6`, C2 `6/6`, C1 `2/2`, C0 `2/2` y
+B `1/1`; TypeScript, lint baseline, sintaxis `624/624`, build y diff check. La suite global queda
+`538/539` sólo por IUX-06A (`gridTemplateColumns`) y no se declara aprobada completa.
+
+Alertas, scheduler, tablero, proveedor/IAM, infraestructura y calibración productiva de métricas,
+App Check, índices remotos, canary, despliegue y habilitación pertenecen a C4R y requieren autorización
+posterior. C4D queda `CERRADO TÉCNICAMENTE EN LOCAL; PRODUCCIÓN NO HABILITADA`.

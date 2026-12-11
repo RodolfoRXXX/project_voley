@@ -818,3 +818,42 @@ lint baseline, sintaxis Functions `619/619`, build y diff check. La suite global
 exclusivamente por IUX-06A (`gridTemplateColumns`); no se declara aprobada completa. C4D/C4R,
 observabilidad, housekeeping, IAM/proveedor remoto, índices remotos, canary y habilitación productiva
 siguen pendientes. No hubo operación sobre UAT/remoto ni se habilita producción.
+
+## 18. Cierre técnico local de IUX-11C4D
+
+C4D queda cerrado técnicamente en local sobre base
+`bb054e330bc982e31ad48e5174df5badcdd75d49`; implementación y pruebas
+`eedfe7c896aefff44333c1e156d667d209e4d9b2`. El inventario operativo pagina como máximo 20 y
+clasifica fase/edad de coordinación, recovery, locks, leases, cobertura, reproyección, previews,
+cardinalidad y presupuestos con dimensiones no sensibles. Las fuentes que alcanzan fin no se vuelven
+a recorrer. Inspect y dry-run escriben cero documentos de dominio.
+
+Housekeeping exige la autoridad local C4B —proyecto `demo-*`, Emulator loopback y allowlist backend—,
+manifest sellado y ligado a proyecto/comando/SHA/página, y un checkpoint reanudable. Cada página
+adquiere revisión y vuelve a revalidar transaccionalmente vencimiento, estado y referencias en el
+mismo commit que elimina hasta 20 documentos técnicos. Una referencia aparecida entre adquisición y
+commit detiene la página sin borrar; interrupción, repetición y respuesta perdida conservan idempotencia.
+Previews activos o sin plazo, `MERGING`, `FAILED_RECOVERABLE`, operaciones no terminales, evidence,
+receipts, identidades, assignments, Personas, Membresías, admisiones, capabilities y economía no se
+eliminan. Rules niega la auditoría mínima al cliente.
+
+La eliminación de coordinaciones terminales permanece explícitamente deshabilitada. El outbox de
+reproyección no ofrece todavía un acuse terminal canónico; aun con `purgeAfter` vencido, el operador
+responde `REPROJECTION_COMPLETION_POLICY_UNDEFINED` y no borra. Esto preserva recovery y correlación,
+pero retiene coordinación, confirmación y evidencia por tiempo no acotado y consume almacenamiento.
+Definir/implementar el acuse pertenece a un incremento posterior, no a C4D.
+
+La cota por página de observabilidad es 683 lecturas documentales lógicas en la cardinalidad máxima;
+la purga limita 47 snapshots observados y 23 escrituras lógicas por intento. Son cotas del adaptador,
+no garantías de facturación. El fixture midió apply `22/16` lecturas/escrituras y observabilidad
+`14` lecturas para 10 elementos; esas mediciones no se presentan como máximos productivos.
+
+La evidencia local acredita C4D `9/9`, C4C `9/9`, C4B `8/8`, C4A/C3 `6/6`, C2 `6/6`, C1 `2/2`,
+C0 `2/2` y B `1/1`; TypeScript, lint baseline, sintaxis Functions `624/624`, build y diff check pasan.
+La suite unitaria queda `538/539` exclusivamente por la deuda histórica IUX-06A
+(`gridTemplateColumns`), por lo que no se declara aprobada completa.
+
+C4D no configura alertas, scheduler, tablero, proveedor/IAM remoto ni infraestructura de métricas
+productiva. C4R, App Check productivo, ambiente/cohorte, índices remotos, canary, despliegue y
+habilitación continúan pendientes de autorización separada. No hubo limpieza ni otra operación sobre
+UAT/remoto y no se implementa reversión de fusiones.

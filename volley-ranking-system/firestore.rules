@@ -427,6 +427,7 @@ service cloud.firestore {
     match /identityMergeEffectReceipts/{receiptId} { allow read, write: if false; }
     match /identityMergeOperatorLeases/{operationRef} { allow read, write: if false; }
     match /identityMergeOperatorAudit/{auditId} { allow read, write: if false; }
+    match /identityMergeHousekeepingAudit/{auditId} { allow read, write: if false; }
     match /identityReprojectionOutbox/{eventId} { allow read, write: if false; }
     match /personMergeManifests/{manifestId} { allow read, write: if false; }
     match /personMergeManifests/{manifestId}/{document=**} { allow read, write: if false; }

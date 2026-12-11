@@ -24,7 +24,9 @@ const blockedProxy = "http://127.0.0.1:9";
 const functionsSource = path.join(systemRoot, "functions");
 const webPush = require(path.join(functionsSource, "node_modules", "web-push"));
 const ephemeralVapidKeys = webPush.generateVAPIDKeys();
-const testProjectId = process.env.IUX_11C4B_FOCAL === "1"
+const testProjectId = process.env.IUX_11C4C_FOCAL === "1"
+  ? "demo-sportexa-iux11c4c"
+  : process.env.IUX_11C4B_FOCAL === "1"
   ? "demo-sportexa-iux11c4b"
   : process.env.IUX_11C4A_FOCAL === "1"
   ? "demo-sportexa-iux11c4a"
@@ -303,6 +305,7 @@ const identitySubjectAuthorizationIux11c1TestPath = path.join(systemRoot, "funct
 const identityMergeIux11c2TestPath = path.join(systemRoot, "functions", "test", "emulator", "identityMergeIux11c2.test.js");
 const personMergeIux11c3TestPath = path.join(systemRoot, "functions", "test", "emulator", "personMergeIux11c3.test.js");
 const identityMergeOperationsIux11c4bTestPath = path.join(systemRoot, "functions", "test", "emulator", "identityMergeOperationsIux11c4b.test.js");
+const identityResourceReprojectionIux11c4cTestPath = path.join(systemRoot, "functions", "test", "emulator", "identityResourceReprojectionIux11c4c.test.js");
 const paymentE3TestPath = path.join(
   systemRoot,
   "functions",
@@ -419,7 +422,9 @@ const tournamentEconomyRetirementE3TestPath = path.join(
   "emulator",
   "tournamentEconomyRetirementE3.test.js"
 );
-const command = process.env.IUX_11C4B_FOCAL === "1"
+const command = process.env.IUX_11C4C_FOCAL === "1"
+  ? `node --test --test-concurrency=1 "${identityResourceReprojectionIux11c4cTestPath}"`
+  : process.env.IUX_11C4B_FOCAL === "1"
   ? `node --test --test-concurrency=1 "${identityMergeOperationsIux11c4bTestPath}"`
   : process.env.IUX_11C4A_FOCAL === "1"
   ? `node --test --test-concurrency=1 "${personMergeIux11c3TestPath}"`
@@ -561,9 +566,9 @@ const defaultTestPaths = [accountTestPath, personTestPath, groupTestPath, groupN
   dashboardTaskProjectionIux02aTestPath, dashboardTaskQueryIux02bTestPath, emulatorTestPath, autopromotionTestPath, minimumReadPolicyTestPath,
   priorityAssetCharacterizationTestPath, socialMatchEconomyRetirementE3TestPath, tournamentEconomyRetirementE3TestPath, personalEconomyIux05TestPath,
   administrativePersonLinkIux11bTestPath, accountIdentityIux11c0TestPath, identitySubjectAuthorizationIux11c1TestPath,
-  identityMergeIux11c2TestPath, personMergeIux11c3TestPath];
+  identityMergeIux11c2TestPath, personMergeIux11c3TestPath, identityResourceReprojectionIux11c4cTestPath];
 const defaultTestBatches = partitionTestPaths(defaultTestPaths, 6);
-assertBatchPlan(defaultTestPaths, defaultTestBatches, 51, 9);
+assertBatchPlan(defaultTestPaths, defaultTestBatches, 52, 9);
 const commands = command
   ? [command]
   : defaultTestBatches.map((paths) => `node --test --test-concurrency=1 ${paths.map((entry) => `"${entry}"`).join(" ")}`);

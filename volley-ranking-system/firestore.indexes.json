@@ -723,6 +723,18 @@
         { "fieldPath": "sortKey", "mode": "ASCENDING" },
         { "fieldPath": "__name__", "mode": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "accountIdentityResourceEntries",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "accountId", "mode": "ASCENDING" },
+        { "fieldPath": "resourceType", "mode": "ASCENDING" },
+        { "fieldPath": "generationId", "mode": "ASCENDING" },
+        { "fieldPath": "identityRevision", "mode": "ASCENDING" },
+        { "fieldPath": "sortKey", "mode": "ASCENDING" },
+        { "fieldPath": "__name__", "mode": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

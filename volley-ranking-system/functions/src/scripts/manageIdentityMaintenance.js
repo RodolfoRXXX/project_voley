@@ -7,8 +7,9 @@ function option(name) { const prefix = `--${name}=`; const value = process.argv.
 function required(name) { const value = option(name); if (!value) throw new Error(`--${name} is required`); return value; }
 function binding(value) { return crypto.createHash("sha256").update(JSON.stringify(value)).digest("hex"); }
 
-async function run({ command = process.argv[2], identityRunner = null, candidateRunner = null } = {}) {
-  const commands = new Set(["identities-inspect", "identities-apply", "candidates-inspect", "candidates-apply"]);
+async function run({ command = process.argv[2], identityRunner = null, candidateRunner = null, resourceRunner = null } = {}) {
+  const commands = new Set(["identities-inspect", "identities-apply", "candidates-inspect", "candidates-apply",
+    "resources-inspect", "resources-dry-run", "resources-apply"]);
   if (!commands.has(command)) throw new Error("unsupported maintenance command");
   const environmentName = required("environment");
   if (environmentName !== "emulator") throw new Error("REMOTE_OPERATOR_PROVIDER_NOT_CONFIGURED");
@@ -21,8 +22,16 @@ async function run({ command = process.argv[2], identityRunner = null, candidate
   const authorize = createIdentityMergeOperatorAuthorization();
   await authorize({ operatorId, projectId, action: command.endsWith("-apply") ? "MATERIALIZE" : "INSPECT" });
   const mode = command.endsWith("-apply") ? "apply" : "inspect";
-  const manifestMetadata = { binding: binding({ command, environmentName, projectId, operatorId, sourceSha }),
+  const accountId = command.startsWith("resources-") ? required("account") : null;
+  const resourceType = command.startsWith("resources-") ? required("resource-type") : null;
+  const commandBinding = binding({ command, environmentName, projectId, operatorId, sourceSha, accountId, resourceType, pageSize });
+  const manifestMetadata = { binding: commandBinding,
     command, environment: environmentName, projectId, sourceSha };
+  if (command.startsWith("resources-")) {
+    const execute = resourceRunner || require("./reprojectIdentityResources").runResourceReprojection;
+    return execute({ command, projectId, operatorId, sourceSha, manifestPath, accountId, resourceType,
+      pageSize: Math.min(pageSize, 20), maxPages, binding: commandBinding, authorize });
+  }
   if (command.startsWith("identities-")) {
     const execute = identityRunner || require("./inspectAccountIdentityMaterialization").reconcile;
     return execute({ mode, pageSize, maxPages, manifestPath, manifestMetadata });

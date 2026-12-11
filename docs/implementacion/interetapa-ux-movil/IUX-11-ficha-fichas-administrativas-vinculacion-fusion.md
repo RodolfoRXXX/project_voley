@@ -793,3 +793,28 @@ La evidencia local acredita unitarias C4B `6/6`, Emulator C4B `7/7` subpruebas (
 `1/1`, TypeScript, lint baseline, sintaxis Functions `614/614`, build y diff check. La suite unitaria global
 queda `532/533` únicamente por la deuda histórica IUX-06A (`gridTemplateColumns`); no se declara aprobada la
 suite completa ni se atribuye UAT humana a estas pruebas automatizadas.
+
+## 17. Cierre técnico local de IUX-11C4C
+
+C4C queda cerrado técnicamente en local sobre base
+`c673a4fb72bd3c63a131d90722bb5180857415b2`; implementación y pruebas
+`f7425f417b94e8bf5a44e8f32a94c9ba5a34b31c`. La fuente canónica cubre Membresías, Solicitudes,
+Invitaciones, capabilities activas y pagos de todas las Personas asignadas, preservando las raíces
+originales como autoridad. La proyección v2 separa generaciones, conserva lectura v1/v2 y liga cursores
+a revisión y generación.
+
+`READY` exige último cursor, digest y revisión canónicos estables, conteo fuente exacto y destino sin
+faltantes ni excedentes. Altas, bajas, cambios de identidad/capability, generaciones, cursores y
+manifests obsoletos se rechazan sin reparación. Inspect/dry-run no escriben dominio; apply es paginado,
+reanudable e idempotente y continúa disponible sólo bajo las guardas Emulator `demo-*` de C4B.
+
+Cada intento queda acotado a 30 Personas, 5.000 recursos, 5.000 lecturas documentales canónicas y
+`sourceCount + 1` entradas destino durante la acreditación final; una página escribe como máximo 20
+entries más su marcador. El índice v2 está declarado únicamente en `firestore.indexes.json`: Emulator
+no acredita construcción ni estado remoto `READY`.
+
+La evidencia local acredita focal C4C `9/9`, unitarias C4C `3/3`, C2 `6/6`, C1 `2/2`, TypeScript,
+lint baseline, sintaxis Functions `619/619`, build y diff check. La suite global permanece `535/536`
+exclusivamente por IUX-06A (`gridTemplateColumns`); no se declara aprobada completa. C4D/C4R,
+observabilidad, housekeeping, IAM/proveedor remoto, índices remotos, canary y habilitación productiva
+siguen pendientes. No hubo operación sobre UAT/remoto ni se habilita producción.

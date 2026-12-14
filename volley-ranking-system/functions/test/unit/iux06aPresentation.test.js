@@ -32,14 +32,35 @@ test("IUX-06A presenta estado pendiente autónomo y enlaza al detalle canónico 
   assert.doesNotMatch(page, /getMyCurrentGroupJoinRequest|groupJoinRequestsService/);
 });
 
-test("IUX-06A unifica pestañas de Grupo y acopla visualmente Economía sin adelantar IUX-06D", () => {
+test("IUX-06A conserva la navegación de Grupo e IUX-06D compone Economía con destinos autorizados", () => {
   const groupNavigation = read("volley-ranking-frontend/src/components/groups/GroupContextNavigation.tsx");
   const economy = read("volley-ranking-frontend/src/app/(protected)/dashboard/groups/[groupId]/economy/page.tsx");
+  const economyTabs = read("volley-ranking-frontend/src/components/groups/GroupEconomyTabs.tsx");
   assert.match(groupNavigation, /flex-wrap/);
   assert.match(groupNavigation, /aria-current/);
   assert.doesNotMatch(groupNavigation, /overflow-x-auto|<select/);
-  for (const marker of ["overflow-hidden", "gridTemplateColumns", "role=\"tablist\"", "role=\"tabpanel\"", "aria-selected", "focus-visible:outline-orange-500", "bg-[var(--background)]"]) assert.match(economy, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+
+  assert.match(economy, /import \{ GroupEconomyTabs, type GroupEconomyTabId \}/);
+  assert.match(economy, /access\.owner \|\| access\.treasury \|\| access\.record\) \? \[\{ id: "debts"/);
+  assert.match(economy, /access\.owner \|\| access\.review\) \? \[\{ id: "notices"/);
+  assert.match(economy, /access\.owner \|\| access\.treasury\) \? \[\{ id: "history"/);
+  assert.match(economy, /access\.owner \? \[\{ id: "concepts"/);
+  const orderedDestinations = ["debts", "notices", "history", "concepts"]
+    .map((id) => economy.indexOf(`id: "${id}"`));
+  assert.ok(orderedDestinations.every((position) => position >= 0));
+  assert.deepEqual([...orderedDestinations].sort((left, right) => left - right), orderedDestinations);
+  assert.match(economy, /<GroupEconomyTabs tabs=\{tabs\} activeTab=\{tab\} \/>/);
+  assert.match(economy, /role="tabpanel"/);
+  assert.match(economy, /aria-labelledby=\{`group-economy-tab-/);
+  assert.match(economy, /min-w-0 overflow-hidden/);
   assert.doesNotMatch(economy, /overflow-x-auto/);
-  assert.match(economy, /type Tab = "debts" \| "notices" \| "history"/);
-  assert.doesNotMatch(economy, /id: "concepts"/);
+
+  assert.match(economyTabs, /"concepts" \| "debts" \| "notices" \| "history"/);
+  for (const marker of ["role=\"tablist\"", "role=\"tab\"", "aria-selected", "aria-controls", "focus-visible:outline-orange-500"]) {
+    assert.match(economyTabs, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  }
+  for (const key of ["ArrowRight", "ArrowLeft", "Home", "End"]) assert.match(economyTabs, new RegExp(`event\\.key === "${key}"`));
+  assert.match(economyTabs, /href=\{`\?tab=\$\{item\.id\}`\}/);
+  assert.match(economyTabs, /router\.push\(`\?tab=\$\{tabs\[next\]\.id\}`/);
+  assert.match(economyTabs, /queueMicrotask\(\(\) => tabRefs\.current\[next\]\?\.focus\(\)\)/);
 });

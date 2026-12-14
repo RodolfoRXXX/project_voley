@@ -120,3 +120,27 @@ y Android:
 No queda un fallo funcional conocido que impida el cierre técnico local. No hubo verificación
 remota ni despliegue. No se modificaron configuración, índices, Rules, datos UAT persistentes ni
 alcance IUX-06B/C1/C2/D.
+
+## Mantenimiento de caracterización posterior a IUX-06D — 14/12/2026
+
+Sobre `dev@9ff16aba037a2a352d9f132664cb85cc41f3a8a2` se revisó la expectativa histórica de
+`iux06aPresentation.test.js`. La prueba todavía buscaba `gridTemplateColumns` y una composición de
+tres destinos dentro de la página de Economía anterior a IUX-06D. El diseño aprobado y vigente usa
+`GroupEconomyTabs`, cuatro destinos (`Deudas`, `Pagos informados`, `Historial`, `Conceptos`) y
+visibilidad derivada de Owner/capabilities.
+
+El mantenimiento no modificó aplicación. Sustituyó la dependencia de la ubicación interna de una
+propiedad CSS por comprobaciones de comportamiento vigentes: orden y autorización de destinos,
+enlaces reales, `tablist/tab/tabpanel`, relaciones ARIA, teclado, foco visible y restaurado, panel
+asociado y contención sin overflow de página. Se conserva la cobertura de navegación de Grupo y de
+Explorar.
+
+Evidencia local:
+
+- focal `iux06aPresentation.test.js`: `3/3`;
+- suite unitaria completa: `539/539`;
+- regresión de aplicación encontrada: ninguna.
+
+El cambio se versiona en un commit local de mantenimiento separado. No acredita integración,
+publicación o despliegue ni modifica los pendientes de UAT complementaria o habilitación productiva
+de IUX.

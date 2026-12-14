@@ -39,7 +39,7 @@ Estado operativo del plan:
 - `ETAPA 1 CERRADA`;
 - `ETAPA 2 CERRADA CON RIESGO RESIDUAL ACEPTADO`;
 - `ETAPA 3 ABIERTA — ALCANCE FUNCIONAL Y TÉCNICO LOCAL COMPLETO; E3-09 Y E3-10 CON HABILITACIÓN PRODUCTIVA PENDIENTE`;
-- `INTERETAPA IUX ENTRE E3 Y E4 — IUX-01, IUX-03, IUX-04 E IUX-05 CERRADOS TÉCNICAMENTE EN LOCAL; IUX-06A/B/C1/C2-P01/C2-P02/D INTEGRADOS EN DEV CON UAT COMPLEMENTARIA PENDIENTE EN A/B/C1; IUX-07, IUX-08 E IUX-09 CERRADOS E INTEGRADOS EN DEV CON UAT HUMANA APROBADA; IUX-10 CERRADO; IUX-11A/A.1, IUX-11B E IUX-11C3 CERRADOS LOCALMENTE CON UAT HUMANA APROBADA, C0–C2 Y C4A/C4B/C4C/C4D CERRADOS TÉCNICAMENTE, C4R Y HABILITACIÓN PRODUCTIVA PENDIENTES SEGÚN D5-088–D5-097; REVERSIÓN DE FUSIONES FUERA DE ALCANCE; CORREO EXTERNO/DIRECTORIO AMPLIADO FUERA DE ALCANCE; IUX-02A/B INTEGRADOS EN LOCAL E IUX-02 SIN HABILITACIÓN PRODUCTIVA`;
+- `INTERETAPA IUX ENTRE E3 Y E4 — IUX-01, IUX-03, IUX-04 E IUX-05 CERRADOS TÉCNICAMENTE EN LOCAL; IUX-06A/B/C1/C2-P01/C2-P02/D INTEGRADOS EN DEV CON UAT COMPLEMENTARIA PENDIENTE EN A/B/C1; IUX-07, IUX-08 E IUX-09 CERRADOS E INTEGRADOS EN DEV CON UAT HUMANA APROBADA; IUX-10 CERRADO; IUX-11A/A.1, IUX-11B E IUX-11C3 CERRADOS LOCALMENTE CON UAT HUMANA APROBADA, C0–C2, C4A/C4B/C4C/C4D Y C4R1 CERRADOS TÉCNICAMENTE, C4R REMOTO Y HABILITACIÓN PRODUCTIVA PENDIENTES SEGÚN D5-088–D5-098; REVERSIÓN DE FUSIONES FUERA DE ALCANCE; CORREO EXTERNO/DIRECTORIO AMPLIADO FUERA DE ALCANCE; IUX-02A/B INTEGRADOS EN LOCAL E IUX-02 SIN HABILITACIÓN PRODUCTIVA`;
 - Etapas 4 a 9 conservadas a nivel de roadmap.
 
 El detalle de cada incremento permanece en su Ficha de Incremento Implementable, informe y cierre.
@@ -2862,6 +2862,7 @@ La paralelización no deberá utilizarse para ocultar dependencias todavía no r
 | D5-095 | Registra implementación, revisión y cierre técnico local de `IUX-11C4C — cobertura y reproyección` | CERRADO TÉCNICAMENTE EN LOCAL; ÍNDICE SÓLO DECLARADO; SIN OPERACIÓN REMOTA NI HABILITACIÓN PRODUCTIVA | IUX / IUX-11C4C / Cobertura / Reproyección / cierre | Base `c673a4fb72bd3c63a131d90722bb5180857415b2`; implementación/pruebas `f7425f417b94e8bf5a44e8f32a94c9ba5a34b31c`. Fuente canónica de Membresías, admisiones, capabilities activas y pagos; generaciones v2 con compatibilidad v1/v2; cursores y manifests ligados a revisión; `READY` sólo con digest estable y conteo exacto. Inspect/dry-run no escriben dominio; apply pagina 20 y es reanudable/idempotente. Cada intento limita 30 Personas, 5.000 recursos y 5.000 lecturas canónicas; la acreditación destino lee hasta `sourceCount + 1`, sin barridos ilimitados. Focal C4C `9/9`, unitarias `3/3`, C2 `6/6`, C1 `2/2`, TypeScript, lint, sintaxis `619/619`, build y diff aprobados; global `535/536` sólo por IUX-06A. Índice v2 declarado localmente, no construido ni validado remoto. C4D/C4R, observabilidad, housekeeping, IAM, canary y producción pendientes. |
 | D5-096 | Registra revisión, implementación y cierre técnico local de `IUX-11C4D — observabilidad y housekeeping` | CERRADO TÉCNICAMENTE EN LOCAL; COORDINACIONES TERMINALES NO SE ELIMINAN; SIN INFRAESTRUCTURA PRODUCTIVA | IUX / IUX-11C4D / Observabilidad / Retención / cierre | Base `bb054e330bc982e31ad48e5174df5badcdd75d49`; implementación/pruebas `eedfe7c896aefff44333c1e156d667d209e4d9b2`. Inventario paginado/acotado y señales sin PII; inspect/dry-run con 0 escrituras; apply Emulator `demo-*` revalida estado, vencimiento y referencias en el mismo commit que borra hasta 20 documentos técnicos. Preserva previews activos, recovery, evidence, receipts y dominio. Sin acuse terminal canónico del outbox, coordinaciones vencidas devuelven `REPROJECTION_COMPLETION_POLICY_UNDEFINED`: se retienen sin plazo y consumen almacenamiento. Cota: observabilidad 683 lecturas lógicas por página; purga 47 snapshots/23 escrituras por intento. Fixture: apply 22/16 y observabilidad 14 lecturas/10 elementos. C4D `9/9`; global `538/539` sólo por IUX-06A; TypeScript, lint, sintaxis `624/624`, build y diff aprobados. Alertas, scheduler, IAM, métricas productivas, C4R y producción pendientes. |
 | D5-097 | Adopta la preparación de una prueba MVP remota separada y define el primer corte implementable de `IUX-11C4R` | DEFINICIÓN OPERATIVA ADOPTADA; C4R NO IMPLEMENTADO; SIN AUTORIZACIÓN REMOTA | IUX / IUX-11C4R / MVP / Preproducción / Operación | La prueba utilizará un proyecto Firebase de preproducción sin datos, Auth ni secretos compartidos con producción; comenzará con dos Cuentas internas y sólo podrá ampliarse hasta cinco tras revisar resultados. Rodolfo puede ejercer despliegue, recovery y decisión de detener, manteniendo acciones y credenciales separables. Torneos queda fuera del MVP. C4R1 debe agregar descriptor de entorno/proyecto con denegación por defecto, cohorte backend remota limitada, autoridad operativa IAM, runner remoto explícito, manifiestos/checkpoints, señales mínimas y bootstrap App Check verificable, sin eliminar las guardas Emulator existentes ni crear endpoints administrativos públicos. Acceso 1..N y recovery permanecen independientes de la admisión. El mantenimiento IUX-06A reemplazó la expectativa obsoleta por contratos vigentes y acreditó focal `3/3` y suite `539/539`, sin cambios de aplicación. No se implementó C4R ni se creó/configuró proyecto, IAM, App Check, secretos, índices, datos o infraestructura remota. |
+| D5-098 | Registra implementación, revisión y cierre técnico local limitado de `IUX-11C4R1 — contratos de preproducción` | CERRADO TÉCNICAMENTE EN LOCAL; C4R REMOTO Y PRODUCCIÓN NO HABILITADOS | IUX / IUX-11C4R1 / Preproducción / IAM / App Check / cierre | Base `4ad8672f1ed069db12e92850624a33aae3b2a04d`. Descriptor/proyecto exacto, referencia obligatoria y distinta del proyecto de producción, default deny, cohorte `STOPPED/CANARY` de hasta dos Cuentas, continuidad/recovery independientes, autoridad por acción, runner con objetivo cerrado, manifests v2 HMAC y señales sanitizadas. App Check queda sólo bootstrap, sin enforcement remoto. La revisión impide reejecutar un manifest `COMPLETED`, liga `action` al HMAC y acredita fallos de configuración antes del dominio; scripts C4B–C4D siguen Emulator-only. Focal C4R1 `9/9`, combinado C4A/B/R1 `18/18`, Emulator `6/6`, suite final `548/548`, sintaxis `631/631`, TypeScript, lint baseline, build y diff aprobados. Una corrida combinada previa `546/547` quedó sin causa acreditada; repeticiones posteriores pasaron. Dobles no acreditan IAM real. ADC/IAM concretos, operadores remotos, secretos, índices, App Check real, observabilidad y toda operación remota siguen pendientes. |
 
 # 9. Decisiones abiertas no bloqueantes
 
@@ -3648,3 +3649,29 @@ C4R queda `DEFINIDO PARA IMPLEMENTACIÓN LOCAL POSTERIOR; NO IMPLEMENTADO; SIN A
 Crear/configurar proyecto, IAM, Auth, App Check, secretos, índices, Functions, hosting, Firestore,
 cohorte, observabilidad, manifests o datos; desplegar; inspeccionar; materializar; reproyectar;
 recuperar o limpiar remotamente requieren autorizaciones posteriores expresas.
+
+D5-098 registra el cierre técnico local limitado de C4R1 sobre
+`dev@4ad8672f1ed069db12e92850624a33aae3b2a04d`. Se implementaron descriptor cerrado y coincidencia
+exacta de proyecto, default deny, cohorte backend `STOPPED/CANARY` de hasta dos Cuentas, puertos de
+autoridad por acción, runner con proyecto/objetivo explícitos, manifests v2 HMAC, señales sanitizadas
+y bootstrap App Check. La selección remota no envuelve continuidad 1..N, `getResult` ni recovery; las
+herramientas C4B–C4D existentes continúan rechazando todo ambiente distinto de Emulator.
+
+El cierre distingue implementación de acreditación: dobles probaron el contrato del verificador IAM
+y Emulator probó fusión, recovery, compatibilidad `demo-*` y Rules deny-all. No hubo ADC, principal,
+permiso, llamada IAM, Firestore, Function, App Check o índice remoto real. Sin proveedor concreto,
+permisos por acción, clave de manifest y adaptador de comando, el runner falla antes de invocar
+dominio. La etiqueta operativa y el principal sólo se propagan hasheados.
+
+La revisión corrigió un defecto C4R1: repetir un manifest ya `COMPLETED` podía invocar otra vez el
+adaptador con el mismo `runId`. El runner ahora devuelve el resultado autenticado sin repetir efectos;
+`action` también queda ligada al HMAC y los objetivos rechazan campos fuera del contrato. Focal C4R1
+`9/9`, combinado C4A/C4B/C4R1 `18/18`, Emulator `6/6`, suite final `548/548`, sintaxis `631/631`,
+TypeScript, lint baseline, build y diff check quedan aprobados.
+
+Se conserva la incidencia no explicada de una corrida combinada `546/547`: la salida truncada no
+permitió acreditar el caso y no se le atribuye causa. Las ejecuciones posteriores aisladas quedaron
+`547/547` antes del caso adicional de cierre y `548/548` después. C4R1 queda `CERRADO TÉCNICAMENTE EN
+LOCAL`; C4R remoto no está cerrado. Adaptadores ADC/IAM concretos, composición remota C0/B/C4B–C4D,
+secretos, índices, App Check enforcement, observabilidad, proyecto, datos, despliegue y canary siguen
+pendientes y requieren autorizaciones posteriores.

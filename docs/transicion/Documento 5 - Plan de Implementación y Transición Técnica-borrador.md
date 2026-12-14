@@ -2,7 +2,7 @@
 
 **SPORTEXA**
 
-*Borrador consolidado - IUX-11C3 cerrado con UAT humana aprobada; IUX-11C4A/C4B/C4C cerrados técnicamente en local sin habilitación productiva - 11 de diciembre de 2026*
+*Borrador consolidado - IUX-11C3 cerrado con UAT humana aprobada; IUX-11C4A/C4B/C4C/C4D cerrados técnicamente en local; C4R y habilitación productiva pendientes - 14 de diciembre de 2026*
 
 > Fuente Markdown operativa recuperada del PDF consolidado. Incorpora la ejecución posterior de las Etapas 0, 1 y 2. El PDF de FASE 2 permanece como antecedente histórico hasta una publicación documental posterior.
 
@@ -39,7 +39,7 @@ Estado operativo del plan:
 - `ETAPA 1 CERRADA`;
 - `ETAPA 2 CERRADA CON RIESGO RESIDUAL ACEPTADO`;
 - `ETAPA 3 ABIERTA — ALCANCE FUNCIONAL Y TÉCNICO LOCAL COMPLETO; E3-09 Y E3-10 CON HABILITACIÓN PRODUCTIVA PENDIENTE`;
-- `INTERETAPA IUX ENTRE E3 Y E4 — IUX-01, IUX-03, IUX-04 E IUX-05 CERRADOS TÉCNICAMENTE EN LOCAL; IUX-06A/B/C1/C2-P01/C2-P02/D INTEGRADOS EN DEV CON UAT COMPLEMENTARIA PENDIENTE EN A/B/C1; IUX-07, IUX-08 E IUX-09 CERRADOS E INTEGRADOS EN DEV CON UAT HUMANA APROBADA; IUX-10 CERRADO; IUX-11A/A.1, IUX-11B E IUX-11C3 CERRADOS LOCALMENTE CON UAT HUMANA APROBADA, C0–C2 Y C4A/C4B/C4C/C4D CERRADOS TÉCNICAMENTE, C4R Y HABILITACIÓN PRODUCTIVA PENDIENTES SEGÚN D5-088–D5-096; REVERSIÓN DE FUSIONES FUERA DE ALCANCE; CORREO EXTERNO/DIRECTORIO AMPLIADO FUERA DE ALCANCE; IUX-02A/B INTEGRADOS EN LOCAL E IUX-02 SIN HABILITACIÓN PRODUCTIVA`;
+- `INTERETAPA IUX ENTRE E3 Y E4 — IUX-01, IUX-03, IUX-04 E IUX-05 CERRADOS TÉCNICAMENTE EN LOCAL; IUX-06A/B/C1/C2-P01/C2-P02/D INTEGRADOS EN DEV CON UAT COMPLEMENTARIA PENDIENTE EN A/B/C1; IUX-07, IUX-08 E IUX-09 CERRADOS E INTEGRADOS EN DEV CON UAT HUMANA APROBADA; IUX-10 CERRADO; IUX-11A/A.1, IUX-11B E IUX-11C3 CERRADOS LOCALMENTE CON UAT HUMANA APROBADA, C0–C2 Y C4A/C4B/C4C/C4D CERRADOS TÉCNICAMENTE, C4R Y HABILITACIÓN PRODUCTIVA PENDIENTES SEGÚN D5-088–D5-097; REVERSIÓN DE FUSIONES FUERA DE ALCANCE; CORREO EXTERNO/DIRECTORIO AMPLIADO FUERA DE ALCANCE; IUX-02A/B INTEGRADOS EN LOCAL E IUX-02 SIN HABILITACIÓN PRODUCTIVA`;
 - Etapas 4 a 9 conservadas a nivel de roadmap.
 
 El detalle de cada incremento permanece en su Ficha de Incremento Implementable, informe y cierre.
@@ -2861,6 +2861,7 @@ La paralelización no deberá utilizarse para ocultar dependencias todavía no r
 | D5-094 | Registra implementación, revisión y cierre técnico local de `IUX-11C4B — operadores y recovery` | CERRADO TÉCNICAMENTE EN LOCAL; SIN OPERACIÓN REMOTA NI HABILITACIÓN PRODUCTIVA | IUX / IUX-11C4B / Operadores / Recovery / cierre | Base `93659f76ebce5d61a84e6d0bb33de3bf61e1dc68`. Inventario paginado estable, inspect/dry-run sin escrituras y recovery por la misma `operationRef`; leases de 60 s, revisión exacta, manifests ligados/sellados y `COMMITTED` idempotente. La etiqueta de operador no acredita autoridad: en Emulator se verifica allowlist backend + loopback + proyecto `demo-*`; proveedor/IAM remoto queda para C4R. C0/B quedan disponibles sólo bajo sus contratos existentes; cobertura/reproyección/`READY` pertenecen a C4C. Unitarias C4B `6/6`, Emulator `7/7` subpruebas (`8/8` TAP), C0 `2/2`, B `1/1`, TypeScript, lint, sintaxis `614/614`, build y diff aprobados. Unitarias globales `532/533` sólo por IUX-06A. C4C/C4D/C4R pendientes. |
 | D5-095 | Registra implementación, revisión y cierre técnico local de `IUX-11C4C — cobertura y reproyección` | CERRADO TÉCNICAMENTE EN LOCAL; ÍNDICE SÓLO DECLARADO; SIN OPERACIÓN REMOTA NI HABILITACIÓN PRODUCTIVA | IUX / IUX-11C4C / Cobertura / Reproyección / cierre | Base `c673a4fb72bd3c63a131d90722bb5180857415b2`; implementación/pruebas `f7425f417b94e8bf5a44e8f32a94c9ba5a34b31c`. Fuente canónica de Membresías, admisiones, capabilities activas y pagos; generaciones v2 con compatibilidad v1/v2; cursores y manifests ligados a revisión; `READY` sólo con digest estable y conteo exacto. Inspect/dry-run no escriben dominio; apply pagina 20 y es reanudable/idempotente. Cada intento limita 30 Personas, 5.000 recursos y 5.000 lecturas canónicas; la acreditación destino lee hasta `sourceCount + 1`, sin barridos ilimitados. Focal C4C `9/9`, unitarias `3/3`, C2 `6/6`, C1 `2/2`, TypeScript, lint, sintaxis `619/619`, build y diff aprobados; global `535/536` sólo por IUX-06A. Índice v2 declarado localmente, no construido ni validado remoto. C4D/C4R, observabilidad, housekeeping, IAM, canary y producción pendientes. |
 | D5-096 | Registra revisión, implementación y cierre técnico local de `IUX-11C4D — observabilidad y housekeeping` | CERRADO TÉCNICAMENTE EN LOCAL; COORDINACIONES TERMINALES NO SE ELIMINAN; SIN INFRAESTRUCTURA PRODUCTIVA | IUX / IUX-11C4D / Observabilidad / Retención / cierre | Base `bb054e330bc982e31ad48e5174df5badcdd75d49`; implementación/pruebas `eedfe7c896aefff44333c1e156d667d209e4d9b2`. Inventario paginado/acotado y señales sin PII; inspect/dry-run con 0 escrituras; apply Emulator `demo-*` revalida estado, vencimiento y referencias en el mismo commit que borra hasta 20 documentos técnicos. Preserva previews activos, recovery, evidence, receipts y dominio. Sin acuse terminal canónico del outbox, coordinaciones vencidas devuelven `REPROJECTION_COMPLETION_POLICY_UNDEFINED`: se retienen sin plazo y consumen almacenamiento. Cota: observabilidad 683 lecturas lógicas por página; purga 47 snapshots/23 escrituras por intento. Fixture: apply 22/16 y observabilidad 14 lecturas/10 elementos. C4D `9/9`; global `538/539` sólo por IUX-06A; TypeScript, lint, sintaxis `624/624`, build y diff aprobados. Alertas, scheduler, IAM, métricas productivas, C4R y producción pendientes. |
+| D5-097 | Adopta la preparación de una prueba MVP remota separada y define el primer corte implementable de `IUX-11C4R` | DEFINICIÓN OPERATIVA ADOPTADA; C4R NO IMPLEMENTADO; SIN AUTORIZACIÓN REMOTA | IUX / IUX-11C4R / MVP / Preproducción / Operación | La prueba utilizará un proyecto Firebase de preproducción sin datos, Auth ni secretos compartidos con producción; comenzará con dos Cuentas internas y sólo podrá ampliarse hasta cinco tras revisar resultados. Rodolfo puede ejercer despliegue, recovery y decisión de detener, manteniendo acciones y credenciales separables. Torneos queda fuera del MVP. C4R1 debe agregar descriptor de entorno/proyecto con denegación por defecto, cohorte backend remota limitada, autoridad operativa IAM, runner remoto explícito, manifiestos/checkpoints, señales mínimas y bootstrap App Check verificable, sin eliminar las guardas Emulator existentes ni crear endpoints administrativos públicos. Acceso 1..N y recovery permanecen independientes de la admisión. El mantenimiento IUX-06A reemplazó la expectativa obsoleta por contratos vigentes y acreditó focal `3/3` y suite `539/539`, sin cambios de aplicación. No se implementó C4R ni se creó/configuró proyecto, IAM, App Check, secretos, índices, datos o infraestructura remota. |
 
 # 9. Decisiones abiertas no bloqueantes
 
@@ -3610,3 +3611,40 @@ B `1/1`; TypeScript, lint baseline, sintaxis `624/624`, build y diff check. La s
 Alertas, scheduler, tablero, proveedor/IAM, infraestructura y calibración productiva de métricas,
 App Check, índices remotos, canary, despliegue y habilitación pertenecen a C4R y requieren autorización
 posterior. C4D queda `CERRADO TÉCNICAMENTE EN LOCAL; PRODUCCIÓN NO HABILITADA`.
+
+D5-097 adopta la preparación del MVP remoto en un proyecto Firebase exclusivo de preproducción, sin
+compartir datos, Auth ni secretos con producción. La primera validación queda limitada a dos Cuentas
+internas; ampliar hasta cinco exige revisar los resultados. Torneos permanece fuera. Rodolfo puede
+ejercer despliegue, datos/recovery y decisión de detener: no se imponen personas distintas, pero cada
+acción conserva autoridad, credencial y trazabilidad separables.
+
+El mantenimiento independiente de IUX-06A sustituyó la caracterización retirada de tres columnas por
+comprobaciones del contrato IUX-06D vigente: visibilidad por capability, orden, pestañas accesibles,
+navegación real, teclado y contención responsive. Acreditó focal `3/3` y suite unitaria `539/539` sin
+modificar aplicación. Los resultados anteriores `538/539` se conservan como evidencia histórica del
+estado de C4D; la deuda quedó resuelta después y no se reescribe retroactivamente.
+
+C4R no es una ejecución de scripts existentes. El primer corte C4R1 debe implementar descriptor
+cerrado de ambiente/proyecto, proveedor backend remoto de cohorte con `STOPPED` por defecto y máximo
+dos Cuentas, autoridad operativa respaldada por IAM, runner remoto sin proyecto implícito, manifests
+v2 autenticados/checkpoints, señales estructuradas sin PII y bootstrap verificable de App Check. Las
+guardas Emulator `demo-*` se conservan; el puerto remoto sólo puede seleccionarse con ambiente
+`PREPRODUCTION` y coincidencia exacta de proyecto. Producción, ausencia o discordancia fallan cerrado.
+
+Admisión, continuidad consolidada y recovery son controles independientes. Detener o retirar la
+cohorte bloquea nuevas operaciones, pero no puede cortar lectura/autorización 1..N, `getResult`, retry
+o recovery de operaciones ya iniciadas. C4R no crea endpoints administrativos públicos ni habilita
+cohorte. App Check protege contra clientes no atestados, pero no sustituye Auth, autorización de
+dominio, Rules, IAM, locks o idempotencia.
+
+Aunque Torneos no aparece en la navegación de Cuenta, sus rutas y callables compilados siguen siendo
+directamente accesibles bajo sus autorizaciones. E3-09/E3-10 y los gates IUX se evalúan contra
+superficies invocables, no sólo enlaces visibles. Antes de invitar usuarios se requiere decidir y
+acreditar el bloqueo explícito de Torneos, inventariar Functions remotas, completar los gates de los
+recorridos IUX-02/IUX-10 que efectivamente se incluyan y extender App Check a todos los clientes del
+recorrido MVP.
+
+C4R queda `DEFINIDO PARA IMPLEMENTACIÓN LOCAL POSTERIOR; NO IMPLEMENTADO; SIN AUTORIZACIÓN REMOTA`.
+Crear/configurar proyecto, IAM, Auth, App Check, secretos, índices, Functions, hosting, Firestore,
+cohorte, observabilidad, manifests o datos; desplegar; inspeccionar; materializar; reproyectar;
+recuperar o limpiar remotamente requieren autorizaciones posteriores expresas.

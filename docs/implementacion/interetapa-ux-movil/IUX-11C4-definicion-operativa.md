@@ -1,25 +1,25 @@
 # IUX-11C4 — Definición operativa por cortes
 
-**Estado:** `DEFINIDO POR CORTES; PRIMER CORTE IMPLEMENTABLE; SIN CÓDIGO NI OPERACIONES REMOTAS AUTORIZADAS`
+**Estado:** `C4A–C4D CERRADOS TÉCNICAMENTE EN LOCAL; C4R REQUIERE CÓDIGO, DECISIONES OPERATIVAS Y AUTORIZACIÓN REMOTA; PRODUCCIÓN NO HABILITADA`
 
-**Base verificada:** `dev/origin/dev@aa8271821f86613aeed784920481a7f63d985753`
+**Base vigente verificada:** `dev/origin/dev@9ff16aba037a2a352d9f132664cb85cc41f3a8a2`
 
 **Predecesor:** D5-092 cierra C3 localmente con UAT humana; no acredita preparación productiva.
 
 ## 1. Objetivo, evidencia y límites
 
-C4 debe convertir C0–C3 en un rollout operable sin confundir Emulator con producción. El código vigente
-demuestra tres controles hoy acoplados que deben separarse antes de cualquier canary:
+La definición original de C4 identificó tres controles acoplados que debían separarse antes de
+cualquier canary:
 
 - `ENABLE_IUX11C_MERGE` bloquea por igual preview, confirmación, consulta de resultado y recovery;
 - `demoConsolidatedReads` habilita sólo en Emulator/demo tanto consumidores 1..N como parte de los
   efectos finales del coordinador;
 - el frontend usa un único flag de build para iniciar y para retomar una fusión.
 
-Apagar esos flags después de una fusión puede dejar identidades consolidadas sin acceso o una operación
-sin recuperación. Por eso el primer corte no es una herramienta de backfill: es el núcleo de activación
-y continuidad. C4 no incluye undo, torneos, correo externo, directorio de Cuentas sin Persona ni una
-nueva regla funcional de fusión.
+C4A resolvió ese acoplamiento para continuidad y recovery en local; C4B–C4D completaron operadores,
+cobertura y housekeeping locales. La admisión y autoridad de operador remotas siguen deliberadamente
+denegadas. C4 no incluye undo, torneos, correo externo, directorio de Cuentas sin Persona ni una nueva
+regla funcional de fusión.
 
 ## 2. Clasificación de brechas
 
@@ -69,7 +69,7 @@ Pueden esperar después del primer canary, sin comprometer identidad, permisos o
 - expansión global y retiro de comparadores legacy;
 - optimización de costos más allá de presupuestos y cuotas seguros;
 - autoservicio de cohortes y reportes históricos agregados;
-- corrección de IUX-06A, que pertenece a mantenimiento independiente.
+- versionado/integración del mantenimiento IUX-06A, cuya corrección local ya está validada.
 
 No son diferibles: continuidad 1..N, prevención self, recovery, cobertura, deny-all cliente, cero PII en
 diagnósticos y capacidad de detener nuevas fusiones sin degradar identidades ya consolidadas.
@@ -81,11 +81,11 @@ después de estabilizar los contratos de C4A, pero ambos deben cerrar antes del 
 
 | Corte | Resultado | Dependencia | Estado |
 | --- | --- | --- | --- |
-| C4A — activación y continuidad | política backend por Cuenta; admisión separada de recovery; autoridad consolidada efectiva; frontend distingue iniciar/retomar | C0–C3 | **primer corte implementable** |
-| C4B — operaciones y recovery | inventario de coordinaciones; recovery operacional; inspect/materialize de identidades y candidaturas con manifiesto | C4A contratos de estado | requiere código |
-| C4C — cobertura y reproyección | operador global de recursos, reconciliación y acreditación `READY`; validación de índices | C4A política de lectura | requiere código |
-| C4D — observabilidad y retención | métricas/alertas mínimas; operador housekeeping; scheduler opcional posterior | C4A; consume estados C4B/C4C | requiere código |
-| C4R — rollout remoto | infraestructura apagada, inspect, materialización, sombra, canary y expansión | C4A–C4D cerrados localmente | autorización remota separada |
+| C4A — activación y continuidad | política backend por Cuenta; admisión separada de recovery; autoridad consolidada efectiva; frontend distingue iniciar/retomar | C0–C3 | **cerrado técnicamente en local** |
+| C4B — operaciones y recovery | inventario de coordinaciones; recovery operacional; inspect/materialize de identidades y candidaturas con manifiesto | C4A contratos de estado | **cerrado técnicamente en local** |
+| C4C — cobertura y reproyección | operador global de recursos, reconciliación y acreditación `READY`; validación local de índices declarados | C4A política de lectura | **cerrado técnicamente en local; índices no validados remotamente** |
+| C4D — observabilidad y retención | señales locales; operador housekeeping; scheduler e infraestructura productiva pendientes | C4A; consume estados C4B/C4C | **cerrado técnicamente en local; coordinaciones terminales retenidas** |
+| C4R — implementación y rollout remoto | proveedores remotos, infraestructura apagada, inspect, materialización, sombra, canary y expansión | C4A–C4D cerrados localmente | **requiere código y autorización remota separada** |
 
 Esta secuencia prioriza el riesgo irreversible: una vez que existe una identidad plural, lectores y
 restricciones self deben seguir 1..N aunque la admisión se apague. Ningún backfill compensa un reader
@@ -97,10 +97,10 @@ Decisiones ya adoptadas que C4 aplica: identidad 1..N; conservación de Personas
 principal independiente de Membresía sobreviviente; prevención self sobre toda la identidad;
 idempotencia/recovery; retención categorizada; ausencia de undo; y autorización remota separada.
 
-Propuestas de esta definición, aún no ejecutadas ni productivamente aprobadas: nombres C4A–C4R;
-recurso backend de cohorte; estados operativos de disponibilidad; umbrales temporales/de latencia/cuota;
-orden exacto del rollout; y mecanismo App Check. Los ceros de seguridad, pérdida, duplicación, PII y
-fallback singular son consecuencias de invariantes vigentes, no umbrales opcionales.
+C4A–C4D y sus contratos están implementados y cerrados técnicamente en local. Continúan como propuestas
+no productivamente aprobadas: proveedor remoto de cohorte, autoridad IAM de operadores, umbrales finales
+de latencia/cuota, orden exacto del rollout y mecanismo App Check. Los ceros de seguridad, pérdida,
+duplicación, PII y fallback singular son consecuencias de invariantes vigentes, no umbrales opcionales.
 
 ## 4. C4A — primer corte implementable
 
@@ -218,8 +218,8 @@ Guardas contra habilitación accidental:
 - ninguna herramienta remota, secreto, índice o flag productivo se implementa/configura en C4A;
 - frontend por sí solo nunca concede admisión ni acceso.
 
-**Implementabilidad:** C4A no tiene decisión funcional bloqueante. Sus contratos se derivan de C3 y del
-rollback ya aprobado. Puede implementarse localmente con autorización separada.
+**Estado:** C4A quedó implementado y cerrado técnicamente en local. La composición remota de admisión no
+forma parte de C4A y permanece en C4R.
 
 ## 5. C4B — operadores e inventario de recovery
 
@@ -264,8 +264,9 @@ Mínimo previo a canary:
   evitado, cobertura, latencia y lecturas/escrituras;
 - alertas consultables y operador idempotente de housekeeping;
 - excluir `MERGING`, `FAILED_RECOVERABLE` y cualquier coordinación no terminal;
-- preview elegible purgado dentro del objetivo documental; coordinación terminal sólo tras `purgeAfter`;
-  receipts/evidencia mínima no se borran por este operador.
+- preview elegible purgado dentro del objetivo documental; coordinaciones terminales retenidas mientras
+  no exista un acuse canónico del outbox de reproyección;
+- receipts/evidencia mínima no se borran por este operador.
 
 Scheduler, tablero visual y automatización de reportes pueden diferirse si durante el canary existe
 ejecución manual responsable y se cumple el SLA.
@@ -310,7 +311,7 @@ decisión. Esa elección es operativa, no una decisión funcional implícita de 
 | error técnico | 0 errores de seguridad/integridad; como máximo 1 transitorio recuperado durante canary inicial, luego 0 sin clasificar | cohorte pequeña hace engañoso un porcentaje | local y real |
 | cuota | >=50% de margen en lectura/escritura/invocaciones durante pico observado | absorbe retry y recovery | sólo real; umbral final decidible |
 | diagnósticos | 0 PII/importe/ID crudo en muestra y tests | minimización aprobada | local y real |
-| retención | 0 previews elegibles más de 24 h; 0 coordinación terminal más allá de `purgeAfter` + una corrida; 0 recuperable purgada | contrato de §5.9 | reloj local y real |
+| retención | 0 previews elegibles más de 24 h; 0 recuperable purgada; cantidad y bytes de coordinaciones terminales observados hasta definir acuse | no es seguro eliminar coordinaciones sin acreditar el outbox | reloj local y real; expansión bloqueada por crecimiento no controlado |
 
 Los ceros de seguridad, integridad, duplicación y PII son gates técnicos, no preferencias. Duraciones,
 latencia y margen de cuota son propuestas iniciales: pueden probarse mecánicamente en local, pero su
@@ -319,6 +320,19 @@ aceptación final necesita baseline y volumen del ambiente objetivo.
 ## 10. C4R — procedimiento remoto y rollback
 
 C4R sólo comienza con C4A–C4D cerrados localmente:
+
+El cierre local de esos cortes no hace ejecutable C4R contra un proyecto remoto. El código vigente
+deniega admisión fuera de Firestore Emulator y proyectos `demo-*`; la autoridad de operador exige
+loopback, proyecto `demo-*` y allowlist local. Por lo tanto, antes del procedimiento siguiente C4R
+debe implementar y probar un proveedor remoto de cohortes y una autoridad de operador respaldada por
+IAM. También debe integrar las señales C4D con infraestructura observable y resolver la política de
+App Check. Cambiar variables o ejecutar los scripts actuales no sustituye ese trabajo.
+
+La preparación posterior adopta un proyecto Firebase remoto exclusivo de preproducción, dos Cuentas
+internas y Torneos fuera del MVP. Rodolfo puede ejercer por separado despliegue, datos/recovery y
+decisión de detener; no se exigen personas distintas, pero cada acción debe usar su autoridad mínima.
+El alcance de código, App Check, superficie E3/IUX y recursos está detallado en
+[IUX-11C4R — Definición implementable para preproducción](./IUX-11C4R-definicion-implementable-preproduccion.md).
 
 1. decidir proyecto, responsables, ventana y checkpoint;
 2. desplegar backend/Rules/frontend con admisión vacía y lecturas legacy salvo identidades ya plurales;
@@ -347,12 +361,12 @@ Membresías, no se borran assignments y no se implementa reversión.
 - E3-09/E3-10 y sus operaciones/UAT productivas siguen pendientes, pero no obligan a habilitar torneos
   para un MVP de fusión sin torneos.
 
-IUX-06A es una deuda separada: la prueba exige `gridTemplateColumns`, marcador obsoleto respecto del
-diseño vigente tras IUX-06D. No afecta identidad, permisos, recuperación ni persistencia C4, por lo que
-no bloquea técnicamente C4A; sí impide declarar la suite completa aprobada. Se propone un mantenimiento
-independiente que re-caracterice la presentación vigente y conserve comprobaciones útiles —jerarquía,
-responsive, ausencia de overflow y estados— sin cambiar la prueba sólo para volverla verde. C4 no
-modifica esa prueba ni su implementación.
+IUX-06A fue corregida en mantenimiento local independiente: la prueba dejó de depender de la ubicación
+de `gridTemplateColumns` y ahora acredita el contrato vigente de IUX-06D —orden y autorización de
+destinos, enlaces reales, semántica de pestañas, teclado, foco y panel asociado— sin modificar código
+de aplicación. La focal queda `3/3` y la suite unitaria completa `539/539`. El mantenimiento se
+versiona localmente en un commit separado y no constituye autorización de integración, publicación ni
+habilitación productiva.
 
 ## 12. Decisiones y autorizaciones pendientes
 
@@ -367,8 +381,8 @@ Decisiones operativas que pueden esperar hasta C4R:
 4. política App Check y clientes anteriores;
 5. umbrales finales de latencia/cuota a partir de baseline real;
 6. scheduler/tablero definitivo;
-7. autorización de mantenimiento IUX-06A separado.
+7. autorización de integración/publicación del mantenimiento IUX-06A separado.
 
-Requieren autorización posterior: implementar cada corte; staging/commit/push; configurar secretos,
-cohortes o App Check; índices/deploy; inspección/backup remoto; materialización/backfill/reproyección;
+Requieren autorización posterior: implementar C4R; staging/commit/push; configurar secretos, cohortes,
+IAM o App Check; índices/deploy; inspección/backup remoto; materialización/backfill/reproyección;
 recovery/housekeeping remoto; habilitar sombra/canary/expansión o ejecutar rollback.

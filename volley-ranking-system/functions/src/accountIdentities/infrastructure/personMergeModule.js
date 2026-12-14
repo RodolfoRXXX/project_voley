@@ -13,7 +13,7 @@ const { createTreasuryMembershipAuthorizationCapability } = require("../../membe
 const { createFirestoreIdentityMergeEffectWriters } = require("./firestoreIdentityMergeEffectWriters");
 const { createFirestorePersonMergeCoordinator } = require("./firestorePersonMergeCoordinator");
 const { digest, stable, validId } = require("../domain/personMerge");
-const { createIdentityMergeActivationPolicy } = require("../application/identityMergeActivationPolicy");
+const { createIdentityMergeAdmissionPolicy } = require("../application/identityMergeActivationPolicy");
 
 const PREVIEW_MS = 24 * 60 * 60 * 1000;
 const COORDINATION_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -470,7 +470,7 @@ async function localFailureHook(point, { operationRef: operationId }) {
 }
 
 const coordinator = createFirestorePersonMergeCoordinator({ db, effectWriters, prepareGuard, commitGuard, failureHook: localFailureHook });
-const activationPolicy = createIdentityMergeActivationPolicy({ db });
+const activationPolicy = createIdentityMergeAdmissionPolicy({ db });
 
 async function confirm({ actorUserId, input }) {
   const reference = decode(input.mergeRef, "MERGE", actorUserId);

@@ -1,13 +1,22 @@
 # IUX-11C4R — Definición implementable para preproducción
 
-**Estado:** definido para implementación local posterior; sin código C4R ni operaciones remotas autorizadas
+**Estado:** C4R1 cerrado técnicamente en local; C4R remoto, configuración y habilitación pendientes
 
-**Base:** `dev@9ff16aba037a2a352d9f132664cb85cc41f3a8a2`
+**Base:** `dev@4ad8672f1ed069db12e92850624a33aae3b2a04d`
 
 **Ambiente adoptado:** proyecto Firebase remoto de preproducción separado, sin datos, Auth ni secretos
 compartidos con producción
 
 **Canary adoptado:** dos Cuentas internas; ampliar hasta cinco requiere revisión y autorización posterior
+
+La evidencia de la implementación local se registra en
+[IUX-11C4R1 — Informe de implementación local](./IUX-11C4R1-informe-implementacion-local.md).
+
+C4R1 cierra contratos, puertos y guardas locales. Las pruebas con dobles acreditan el comportamiento
+del contrato IAM, no una identidad, permiso o llamada IAM real. Los adaptadores ADC/IAM, los
+operadores C0/B/C4B–C4D conectados a un proyecto remoto, secretos, índices, App Check enforcement e
+infraestructura observable continúan pendientes; por eso C4R no está cerrado ni preproducción
+habilitada.
 
 ## 1. Objetivo y límites
 
@@ -68,7 +77,8 @@ C4R1 implementará localmente, sin configurar ni contactar un proyecto remoto:
 
 1. **Descriptor de ambiente cerrado**
    - valores: `DISABLED`, `EMULATOR_DEMO`, `PREPRODUCTION`;
-   - proyecto efectivo derivado del runtime y proyecto esperado provisto por configuración administrada;
+   - proyecto efectivo, proyecto esperado de preproducción y proyecto de producción provistos por
+     configuración administrada; los dos últimos son obligatorios y deben ser distintos;
    - sólo `PREPRODUCTION` + coincidencia exacta puede seleccionar puertos remotos;
    - ausencia, valor desconocido, producción o proyecto distinto: fail-closed.
 2. **Proveedor backend de cohorte remota**

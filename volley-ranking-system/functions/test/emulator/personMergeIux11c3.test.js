@@ -345,7 +345,7 @@ test("IUX-11C3 prepara, revalida y confirma fusión completa en demo dedicado", 
 
   await t.test("Rules niegan manifests, confirmaciones y evidencia al cliente", async () => {
     const token = await signUp(process.env.FIREBASE_AUTH_EMULATOR_HOST);
-    for (const collection of ["personMergeManifests", "personMergeConfirmations", "personMergeEvidence", "iux11MergeRolloutAccounts"]) {
+    for (const collection of ["personMergeManifests", "personMergeConfirmations", "personMergeEvidence", "iux11MergeRolloutAccounts", "iux11MergeRollouts"]) {
       const url = `http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/projects/${projectId}/databases/(default)/documents/${collection}/blocked`;
       const read = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
       const write = await fetch(url, { method: "PATCH", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ fields: { state: { stringValue: "changed" } } }) });
@@ -356,5 +356,10 @@ test("IUX-11C3 prepara, revalida y confirma fusión completa en demo dedicado", 
     const nestedWrite = await fetch(nestedUrl, { method: "PATCH", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ fields: { state: { stringValue: "changed" } } }) });
     assert.equal(nestedRead.status, 403); assert.equal(nestedWrite.status, 403);
+    const rolloutUrl = `http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/projects/${projectId}/databases/(default)/documents/iux11MergeRollouts/current/accounts/blocked`;
+    const rolloutRead = await fetch(rolloutUrl, { headers: { Authorization: `Bearer ${token}` } });
+    const rolloutWrite = await fetch(rolloutUrl, { method: "PATCH", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ fields: { enabled: { booleanValue: true } } }) });
+    assert.equal(rolloutRead.status, 403); assert.equal(rolloutWrite.status, 403);
   });
 });

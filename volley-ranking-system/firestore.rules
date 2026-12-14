@@ -420,6 +420,7 @@ service cloud.firestore {
     match /accountIdentities/{accountId} { allow read, write: if false; }
     match /personIdentityAssignments/{personId} { allow read, write: if false; }
     match /iux11MergeRolloutAccounts/{accountId} { allow read, write: if false; }
+    match /iux11MergeRollouts/{document=**} { allow read, write: if false; }
     match /accountIdentityResourceEntries/{entryId} { allow read, write: if false; }
     match /accountIdentityResourceCoverage/{coverageId} { allow read, write: if false; }
     match /identityMergeCoordinations/{operationRef} { allow read, write: if false; }

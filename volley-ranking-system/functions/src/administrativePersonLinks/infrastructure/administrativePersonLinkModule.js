@@ -6,7 +6,7 @@ const { admin, db } = require("../../firebase");
 const { sha256LengthPrefixed } = require("../../memberships/application/membershipHashing");
 const { IdentityIncompatibleStateError } = require("../../accountIdentities/domain/accountIdentity");
 const { createFirestoreAccountIdentityStore } = require("../../accountIdentities/infrastructure/firestoreAccountIdentityStore");
-const { createIdentityMergeActivationPolicy } = require("../../accountIdentities/application/identityMergeActivationPolicy");
+const { createIdentityMergeAdmissionPolicy } = require("../../accountIdentities/application/identityMergeActivationPolicy");
 const {
   emailLookup,
   isEmulator,
@@ -36,7 +36,7 @@ const refs = {
   directory: db.collection("discoverablePersonDirectory"),
 };
 const accountIdentityStore = createFirestoreAccountIdentityStore({ db });
-const mergeActivationPolicy = createIdentityMergeActivationPolicy({ db });
+const mergeActivationPolicy = createIdentityMergeAdmissionPolicy({ db });
 
 function requireEnabled() { if (!linkingEnabled()) throw new AdministrativePersonLinkError("FEATURE_DISABLED"); }
 function cursorSecret() {
